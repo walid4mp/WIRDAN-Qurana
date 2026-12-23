@@ -1,0 +1,38 @@
+name: Publish tested APK
+# Publishes, for testing, the APK that last passed the emulator check. Nothing is published if the app's source has changed since it was built.
+on:
+  workflow_run: { workflows: ['Emulator check'], types: [completed] }
+  push: { paths: ['.github/workflows/publish.yml'] }
+  workflow_dispatch:
+permissions: { contents: write, actions: read }
+concurrency: { group: publish-tested }
+jobs:
+  publish:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}", BRANCH: "${{ github.event.workflow_run.head_branch || github.ref_name }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, ref: "${{ github.event.workflow_run.head_sha || github.sha }}" }
+      - name: Find the APK that passed
+        run: |
+          API="repos/$GITHUB_REPOSITORY/actions"
+          for id in $(gh api "$API/workflows/emulator.yml/runs?branch=$BRANCH&per_page=20" --jq '.workflow_runs[].id'); do
+            job=$(gh api "$API/runs/$id/jobs" --jq '.jobs[]|select(any(.steps[]; (.name|contains("android-emulator-runner")) and (.name|startswith("Post")|not) and .conclusion=="success"))|.id')
+            [ -n "$job" ] || continue
+            gh api "$API/jobs/$job/logs" > log.txt
+            grep -q "All emulator checks passed" log.txt || continue
+            build=$(grep -oE "APK from run [0-9]+" log.txt | grep -oE "[0-9]+$" | head -1)
+            gh run download "$build" -n android -D out
+            echo "Emulator run $id passed the APK of run $build"
+            echo "BUILT=$(gh api "$API/runs/$build" --jq .head_sha)" >> "$GITHUB_ENV"; echo "RUN=$id" >> "$GITHUB_ENV"; exit 0
+          done; echo "No APK has passed yet"; exit 1
+      - name: Publish it
+        run: |
+          git diff --quiet "$BUILT" HEAD -- apps/mobile content || { echo "The app changed since this APK was built"; exit 1; }
+          (cd out && sha256sum -c SHA256SUMS.txt)
+          CERT=$("$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs out/wirdan-qurana.apk 2>/dev/null)
+          KEY=$(echo "$CERT" | grep -q "Android Debug" && echo "Signed with the public debug key: for testing only, not for stores. Uninstall it before installing a store version." || echo "Signed with the release key.")
+          TAG="preview-${BUILT::7}"
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG is already published"; exit 0; fi
+          gh release create "$TAG" out/wirdan-qurana.apk out/wirdan-qurana.aab out/SHA256SUMS.txt --prerelease --target "$(git rev-parse HEAD)" --title "WIRDAN | Qurana $TAG" --notes "Android test build of ${BUILT::7}. This exact file passed the emulator check (run $RUN). $KEY"

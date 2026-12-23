@@ -1,7 +1,7 @@
 name: Android
 on:
   push:
-    paths: ['apps/mobile/**', '.github/workflows/android.yml', 'scripts/android_smoke.py']
+    paths: ['apps/mobile/**', '!apps/mobile/live/**', '!apps/mobile/jest.live.config.js', '.github/workflows/android.yml', 'scripts/android_smoke.py']
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: { group: "android-${{ github.ref }}", cancel-in-progress: true }

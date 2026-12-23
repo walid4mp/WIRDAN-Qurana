@@ -1,0 +1,6 @@
+First release of WIRDAN | Qurana:
+• The complete Quran with tafsir and recitation
+• Prayer times, Qibla and an alert for each prayer
+• Sourced adhkar, khatmas and Ramadan
+• Quizzes, challenges and cards
+• An optional account you can delete in the app at any time

@@ -69,7 +69,7 @@ go('khatma'); tap('ابدأ ختمة', 30, True); time.sleep(2); tap('ابدأ �
 go('quiz-play?mode=daily'); time.sleep(3); shot('quiz-play-ar')
 go('reader/2?a=255'); time.sleep(3); size = sh('wm size'); w, h = map(int, re.search(r'(\d+)x(\d+)', size).groups()); sh(f'input tap {w // 2} {h // 2}'); time.sleep(3)
 if find('تفسير', 6): tap('تفسير'); time.sleep(3)
-check(bool(find('التفسير الميسر', 8)), 'touching a verse opens its tafsir'); shot('tafsir-ar'); sh('input keyevent BACK')
+check(bool(find('لا يستحق الألوهية', 8)), 'touching a verse opens its tafsir'); shot('tafsir-ar'); sh('input keyevent BACK')
 # Legal section, About, and the account's whole life on the device: made on the live server, then deleted from inside the app.
 go('settings'); sh(f'input swipe {w // 2} {h * 4 // 5} {w // 2} {h // 10} 300'); time.sleep(1); sh(f'input swipe {w // 2} {h * 4 // 5} {w // 2} {h // 10} 300'); time.sleep(2); check(all(find(t, 5) for t in ('سياسة الخصوصية', 'شروط الاستخدام', 'حذف الحساب والبيانات', 'التواصل والدعم', 'إصدار التطبيق')), 'the legal section is in the settings'); shot('legal-ar')
 tap('سياسة الخصوصية', exact=True); time.sleep(8); front = sh('dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity"'); print(front.strip()); check(PKG not in front or 'CustomTab' in front, 'the privacy policy opens in the browser'); shot('policy-browser'); sh('am force-stop com.android.chrome'); time.sleep(2)

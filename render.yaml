@@ -12,7 +12,7 @@ services:
     runtime: docker
     plan: free
     region: frankfurt
-    branch: claude/admiring-hamilton-ms6wpe
+    branch: main
     healthCheckPath: /health
     buildFilter:
       paths: [Dockerfile, apps/api/**, apps/admin/**, apps/mobile/src/**]

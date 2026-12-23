@@ -32,3 +32,8 @@ test('opened screens are counted when the app goes to the background', async ({ 
   const r = await sent; expect(r.status()).toBe(204); expect(r.request().postDataJSON().screens).toMatchObject({ '/qibla': 1 });
   const a = await panel(browser); await expect(a.getByText('/qibla').first()).toBeVisible();
 });
+test('a slow server is explained and the sign-in still succeeds', async ({ page }) => {
+  await page.route('**/v1/auth/register', async (r) => { await new Promise((x) => setTimeout(x, 7000)); await r.continue(); });
+  await seed(page); const e = mail('slow'); await page.goto('/account'); await page.getByText('Create account', { exact: true }).locator('visible=true').first().click(); for (const [k, v] of [['Name', 'Sara'], ['Email', e], ['Password', PW]]) await page.getByLabel(k, { exact: true }).fill(v);
+  await page.getByRole('button', { name: 'Create account' }).locator('visible=true').last().click(); await expect(page.getByText(/server is waking up/)).toBeVisible({ timeout: 8000 }); await expect(page.getByText(e).first()).toBeVisible({ timeout: 8000 }); await expect(page.getByText(/server is waking up/)).toHaveCount(0);
+});

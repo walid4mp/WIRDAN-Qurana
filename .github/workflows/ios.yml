@@ -20,6 +20,7 @@ jobs:
         working-directory: apps/mobile
         env: { CI: '1' }
       - name: Build for the simulator
+        env: { EXPO_PUBLIC_API_URL: "${{ vars.EXPO_PUBLIC_API_URL || 'https://wirdan-api-ba2g.onrender.com' }}" }
         working-directory: apps/mobile/ios
         run: |
           xcodebuild -version; WS=$(ls -d *.xcworkspace); SCHEME="${WS%.xcworkspace}"

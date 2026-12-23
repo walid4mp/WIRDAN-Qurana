@@ -24,7 +24,7 @@ export class ApiError extends Error { constructor(public status: number, public 
 async function raw(method: string, path: string, body?: unknown, token?: string | null) {
   if (!hasServer) throw new ApiError(0, 'no_server');
   let r: Response;
-  try { r = await fetchTimeout(`${API_URL}/v1${path}`, { method, headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body !== undefined ? JSON.stringify(body) : undefined }); }
+  try { r = await fetchTimeout(`${API_URL}/v1${path}`, { method, headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body !== undefined ? JSON.stringify(body) : undefined }, 75000); /* small hosts sleep when idle and take about a minute to wake */ }
   catch { throw new ApiError(0, 'network'); }
   const j = r.status === 204 ? null : await r.json().catch(() => null);
   if (!r.ok) throw new ApiError(r.status, j?.error ?? 'error', j);

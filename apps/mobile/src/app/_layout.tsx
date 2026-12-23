@@ -61,8 +61,10 @@ export default function Layout() {
   useEffect(() => { void SystemUI.setBackgroundColorAsync(t.bg); }, [t.bg]);
   useEffect(() => { if (Platform.OS === 'web') { document.documentElement.lang = lang; document.documentElement.dir = rtl ? 'rtl' : 'ltr'; } else if (I18nManager.isRTL !== rtl) { I18nManager.allowRTL(rtl); I18nManager.forceRTL(rtl); } }, [lang, rtl]);
   useServices(ready);
+  // These screens start with a dark sky or banner in both themes, so the phone's clock must be light there.
+  const path = usePathname(); const darkTop = !onboarded || path === '/' || path === '/adhan';
   if (!ready) return null;
-  return <SafeAreaProvider><Dir style={{ backgroundColor: t.bg }}><StatusBar style={t.dark ? 'light' : 'dark'} />
+  return <SafeAreaProvider><Dir style={{ backgroundColor: t.bg }}><StatusBar style={t.dark || darkTop ? 'light' : 'dark'} />
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg }, animation: 'default' }}>
       <Stack.Protected guard={onboarded}><Stack.Screen name="(tabs)" /><Stack.Screen name="adhan" options={{ presentation: 'fullScreenModal' }} />{SCREENS.map((n) => <Stack.Screen key={n} name={n} />)}</Stack.Protected>
       <Stack.Protected guard={!onboarded}><Stack.Screen name="onboarding" /></Stack.Protected>

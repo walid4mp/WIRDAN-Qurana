@@ -24,7 +24,7 @@ The APK published as `preview-2aeb9ba` passed every step: the alert appeared 2 s
 
 ## iOS simulator
 
-Commit 5397a84 was built for the simulator, opened and kept running. Later commits were not built: GitHub had no macOS machine free on 23 December (three attempts). No screen has been checked on iOS.
+Commit 6b92daf was built for the simulator, opened and kept running on 23 December. The app changes after it only concern Android's exact alarm permission. The first screen was looked at; no other screen, alert or sound has been checked on iOS.
 
 ## Not covered
 

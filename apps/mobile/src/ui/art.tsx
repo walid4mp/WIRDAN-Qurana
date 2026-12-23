@@ -5,9 +5,10 @@ import Svg, { Circle, Defs, G, Path, Pattern as P, Rect } from 'react-native-svg
 import type { Prayer } from '../lib/prayer';
 
 /** Interlaced khatam lattice: two rotated squares joined by straight straps. */
+/** The rectangle has a fixed, generous size: on phones a percentage keeps the first measured height when the parent grows. */
 export function Lattice({ color, opacity = 0.12, size = 64 }: { color: string; opacity?: number; size?: number }) {
   const id = `k${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  return <Svg pointerEvents="none" width="100%" height="100%" style={StyleSheet.absoluteFill}><Defs><P id={id} width={size} height={size} patternUnits="userSpaceOnUse" viewBox="0 0 80 80"><G stroke={color} strokeWidth={1.3} fill="none"><Path d="M22 22H58V58H22Z" /><Path d="M40 14.5L65.5 40L40 65.5L14.5 40Z" /><Path d="M40 14.5V0M40 65.5V80M14.5 40H0M65.5 40H80" /><Path d="M22 22L0 0M58 22L80 0M58 58L80 80M22 58L0 80" /></G></P></Defs><Rect width="100%" height="100%" fill={`url(#${id})`} opacity={opacity} /></Svg>;
+  return <Svg pointerEvents="none" width="100%" height="100%" style={StyleSheet.absoluteFill}><Defs><P id={id} width={size} height={size} patternUnits="userSpaceOnUse" viewBox="0 0 80 80"><G stroke={color} strokeWidth={1.3} fill="none"><Path d="M22 22H58V58H22Z" /><Path d="M40 14.5L65.5 40L40 65.5L14.5 40Z" /><Path d="M40 14.5V0M40 65.5V80M14.5 40H0M65.5 40H80" /><Path d="M22 22L0 0M58 22L80 0M58 58L80 80M22 58L0 80" /></G></P></Defs><Rect width={3000} height={3000} fill={`url(#${id})`} opacity={opacity} /></Svg>;
 }
 /** The sky follows the prayer now in force, so the hero itself tells the time of day. */
 export const SKY: Record<Prayer, { g: [string, string, string]; ink: string; soft: string; night: boolean; wall: string }> = {

@@ -86,11 +86,13 @@ def write(label, value):
         if len(got) == len(value) or (label == 'كلمة المرور' and not got): return  # a password may be hidden from the dump; the next step proves it
         print('field', label, 'holds', len(got), 'characters', flush=True)
     fails.append(f'could not type into {label}'); print('FAIL could not type into', label, flush=True)
+def tap_last(t):
+    # The control comes after a title or heading that says the same.
+    if need(t, 20, True): b = [b for x, d, b in nodes() if t in (x, d)][-1]; sh(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}'); time.sleep(2)
 mail = f'emulator-{int(time.time())}@example.com'; pw = 'Emulator2026test'
 go('account'); tap('حساب جديد', 20, True); write('الاسم', 'Emulator'); write('البريد الإلكتروني', mail); write('كلمة المرور', pw); tap('إنشاء الحساب', 20, True)
 if find(mail, 100):
-    shot('account-ar'); go('privacy'); need('حذف الحساب', 20, True); row = [b for t, d, b in nodes() if 'حذف الحساب' in (t, d)][-1]  # the group title above says the same
-    sh(f'input tap {(row[0] + row[2]) // 2} {(row[1] + row[3]) // 2}'); time.sleep(2); shot('delete-warning-ar'); tap('فهمت، وأريد حذف حسابي', 15, True); tap('متابعة', 15, True); write('كلمة المرور', pw); shot('delete-verify-ar'); tap('حذف حسابي نهائياً', 15, True)
+    shot('account-ar'); go('privacy'); tap_last('حذف الحساب'); shot('delete-warning-ar'); tap_last('فهمت، وأريد حذف حسابي'); tap('متابعة', 15, True); write('كلمة المرور', pw); shot('delete-verify-ar'); tap('حذف حسابي نهائياً', 15, True)
     check(bool(need('حُذف حسابك', 90)), 'the account is deleted from inside the app'); shot('delete-done-ar')
     import json, urllib.request, urllib.error
     try: urllib.request.urlopen(urllib.request.Request('https://wirdan-api-ba2g.onrender.com/v1/auth/login', json.dumps({'email': mail, 'password': pw}).encode(), {'Content-Type': 'application/json'}), timeout=90); gone = False

@@ -11,7 +11,7 @@
    - حساب Super Admin الأول: في لوحة Render، خدمة wirdan-api-ba2g، صفحة Environment، أضف `ADMIN_EMAIL` و`ADMIN_PASSWORD` (10 أحرف على الأقل). يُنشأ عند إعادة التشغيل، ثم احذف `ADMIN_PASSWORD`. لوحة الإدارة: ‎`https://wirdan-api-ba2g.onrender.com/admin/`.
    - رسائل استعادة كلمة المرور: أضف `SMTP_URL` و`MAIL_FROM`. من دونهما يصدر المدير رمز الاستعادة من اللوحة.
 3. في إعدادات المستودع، Actions ثم Variables: أضف `EXPO_PUBLIC_SUPPORT_EMAIL`، و`EXPO_PUBLIC_API_URL` إن غيّرت عنوان الخادم.
-4. رابط سياسة الخصوصية: ‎`https://خادمك/privacy`، ورابط حذف الحساب: ‎`https://خادمك/account-deletion`. اعرض النص على مختص قانوني.
+4. رابط سياسة الخصوصية: ‎`https://whsto.com/apps/wirdan/privacy/`، ورابط حذف الحساب: ‎`https://whsto.com/apps/wirdan/delete-account/`. اعرض النص على مختص قانوني.
 5. تجربة على هواتف حقيقية: الأذان والتطبيق مغلق، والاتجاه، والبوصلة، والتلاوة في الخلفية.
 
 ## Google Play

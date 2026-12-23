@@ -64,6 +64,28 @@ for deg in range(108, 80, -3):
     face(deg); time.sleep(1)
     if find('أنت باتجاه القبلة', 2): break
 check(bool(find('أنت باتجاه القبلة', 3)), 'facing the qibla is recognised'); shot('qibla-ar')
+# A khatma is started for real, and tafsir and a quiz question are opened, so the store pictures show them in use.
+go('khatma'); tap('ابدأ ختمة', 30, True); time.sleep(2); tap('ابدأ الختمة', 20, True); time.sleep(3); check(bool(need('ورد اليوم', 20)), 'a khatma can be started'); shot('khatma-ar')
+go('quiz-play?mode=daily'); time.sleep(3); shot('quiz-play-ar')
+go('reader/2?a=255'); time.sleep(3); size = sh('wm size'); w, h = map(int, re.search(r'(\d+)x(\d+)', size).groups()); sh(f'input tap {w // 2} {h // 2}'); time.sleep(3)
+if find('تفسير', 6): tap('تفسير'); time.sleep(3)
+check(bool(find('التفسير الميسر', 8)), 'touching a verse opens its tafsir'); shot('tafsir-ar'); sh('input keyevent BACK')
+# Legal section, About, and the account's whole life on the device: made on the live server, then deleted from inside the app.
+go('settings'); sh(f'input swipe {w // 2} {h * 4 // 5} {w // 2} {h // 10} 300'); time.sleep(1); sh(f'input swipe {w // 2} {h * 4 // 5} {w // 2} {h // 10} 300'); time.sleep(2); check(all(find(t, 5) for t in ('سياسة الخصوصية', 'شروط الاستخدام', 'حذف الحساب والبيانات', 'التواصل والدعم', 'إصدار التطبيق')), 'the legal section is in the settings'); shot('legal-ar')
+tap('سياسة الخصوصية', exact=True); time.sleep(8); front = sh('dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity"'); print(front.strip()); check(PKG not in front or 'CustomTab' in front, 'the privacy policy opens in the browser'); shot('policy-browser'); sh('am force-stop com.android.chrome'); time.sleep(2)
+go('about'); check(bool(need('حول التطبيق', 15)), 'the About screen opens'); shot('about-ar')
+def write(label, value):
+    tap(label, 15, True); sh(f"input text '{value}'"); time.sleep(1); sh('input keyevent 111'); time.sleep(1)
+mail = f'emulator-{int(time.time())}@example.com'; pw = 'Emulator2026test'
+go('account'); tap('حساب جديد', 20, True); write('الاسم', 'Emulator'); write('البريد الإلكتروني', mail); write('كلمة المرور', pw); tap('إنشاء الحساب', 20, True)
+if find(mail, 100):
+    shot('account-ar'); go('privacy'); tap('حذف الحساب', 20, True); shot('delete-warning-ar'); tap('فهمت، وأريد حذف حسابي', 15, True); tap('متابعة', 15, True); write('كلمة المرور', pw); shot('delete-verify-ar'); tap('حذف حسابي نهائياً', 15, True)
+    check(bool(need('حُذف حسابك', 90)), 'the account is deleted from inside the app'); shot('delete-done-ar')
+    import json, urllib.request, urllib.error
+    try: urllib.request.urlopen(urllib.request.Request('https://wirdan-api-ba2g.onrender.com/v1/auth/login', json.dumps({'email': mail, 'password': pw}).encode(), {'Content-Type': 'application/json'}), timeout=90); gone = False
+    except urllib.error.HTTPError as e: gone = e.code == 401
+    check(gone, 'the server no longer knows the deleted account')
+else: shot('account-missing'); check(False, 'an account can be made on the device')
 go('card?a=262'); tap('حفظ', exact=True); time.sleep(4); shot('card-saved'); check('WIRDAN' in sh('ls -R /sdcard/Pictures /sdcard/DCIM').upper() or bool(re.search(r'\.(png|jpg)', sh('ls -R /sdcard/Pictures /sdcard/DCIM'))), 'designed card is saved to the photo library')
 sh('cmd connectivity airplane-mode enable'); sh(f'am force-stop {PKG}'); time.sleep(1); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); time.sleep(12); shot('offline-home'); go('more'); check(bool(need('الختمة', 40, True)), 'opens offline after a restart, still in Arabic'); shot('offline-restart'); go('reader/36'); need('يس', 15); shot('offline-reader'); sh('cmd connectivity airplane-mode disable')
 # Alerts must appear with the app's process gone. The clock is moved to just before the first alarm Android holds for the app.

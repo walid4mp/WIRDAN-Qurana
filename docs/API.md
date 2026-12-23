@@ -12,7 +12,10 @@ Base: `/v1`. JSON in and out. Errors: `{"error": "code"}`; `invalid_input` adds 
 | `POST /auth/reset` | `{email, code, password}` → 204; `invalid_code` |
 | 🔒 `GET /me`, `PATCH /me` | `{name?, showOnBoard?}` → `{user}` |
 | 🔒 `POST /me/password` | `{current, password}` → new tokens; other sessions end |
-| 🔒 `DELETE /me` | `{password}` → 204, immediate and permanent |
+| 🔒 `DELETE /me` | `{password, lang?}` → `{ref, status: "completed"}`, immediate and permanent |
+| `POST /deletion-requests` | `{email, password?, confirm: true, lang?}`. Right password → 200 `{ref, status: "completed"}`. No password → 202 `{ref, status: "pending", codeSent}`, the same whether or not the account exists. `invalid_credentials`, `already_requested`, `last_super_admin` |
+| `POST /deletion-requests/:ref/confirm` | `{code}` from the email → `{ref, status}`; `invalid_code` |
+| `GET /deletion-requests/:ref` | → `{ref, status, reason, createdAt, closedAt}`; status is `pending processing completed rejected` |
 | 🔒 `GET /sync` | → `{version, data}` |
 | 🔒 `PUT /sync` | `{baseVersion, data}` → `{version}`; 409 `conflict`; 1 MB at most |
 | `GET /content` | Published content, ad settings, translations. Supports ETag |
@@ -35,6 +38,7 @@ Base: `/v1`. JSON in and out. Errors: `{"error": "code"}`; `invalid_input` adds 
 | `POST /users/:id/role`, `POST /users/:id/delete` | super_admin + password |
 | `GET /content/:kind`, `PUT` and `DELETE /content/:kind/:id`, `POST /media` | admin |
 | `PUT /ads` | super_admin + password |
+| `GET /deletions`, `POST /deletions/:id/approve` (password), `POST /deletions/:id/reject` | super_admin |
 | `GET /audit?page` | super_admin |
 
 `kind`: `question category challenge article announcement card reciter translation`. Texts are `[Arabic, French, English]`.

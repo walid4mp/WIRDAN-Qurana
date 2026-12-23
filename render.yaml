@@ -1,6 +1,6 @@
 # Render Blueprint: free plans, meant for testing. The free database expires after 30 days; before inviting
 # real users set the plans to basic-256mb and starter. Optional values are added in the Render dashboard:
-# ADMIN_EMAIL and ADMIN_PASSWORD (first Super Admin), SMTP_URL and MAIL_FROM (password-reset email).
+# ADMIN_EMAIL and ADMIN_PASSWORD (first Super Admin), MAIL_FROM with BREVO_API_KEY (password-reset and deletion emails; SMTP ports are blocked on the free plan).
 databases:
   - name: wirdan-db
     plan: free
@@ -24,3 +24,6 @@ services:
       # Render puts Cloudflare and two proxies of its own in front. Measured: with 2 the API saw Cloudflare's address, not the visitor's.
       - key: TRUST_PROXY
         value: "3"
+      # The account deletion form on the official website talks to this API.
+      - key: CORS_ORIGINS
+        value: https://whsto.com

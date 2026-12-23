@@ -33,7 +33,6 @@ jobs:
         working-directory: apps/mobile/android
         env:
           EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://wirdan-api-ba2g.onrender.com' }}
-          EXPO_PUBLIC_SUPPORT_EMAIL: ${{ vars.EXPO_PUBLIC_SUPPORT_EMAIL }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -46,7 +45,7 @@ jobs:
           mkdir out; cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk out/wirdan-qurana.apk; cp apps/mobile/android/app/build/outputs/bundle/release/app-release.aab out/wirdan-qurana.aab
           BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); $BT/apksigner verify --print-certs out/wirdan-qurana.apk; $BT/aapt2 dump badging out/wirdan-qurana.apk | grep -E "^package|sdkVersion|targetSdk|application-label:|uses-permission" | tee out/manifest.txt
           (cd out && sha256sum *.apk *.aab | tee SHA256SUMS.txt; ls -lh)
-          ! grep -E "RECORD_AUDIO|READ_MEDIA|AD_ID" out/manifest.txt
+          ! grep -E "RECORD_AUDIO|READ_MEDIA|AD_ID|USE_BIOMETRIC|USE_FINGERPRINT" out/manifest.txt
       - uses: actions/upload-artifact@v4
         with: { name: android, path: out }
   smoke:

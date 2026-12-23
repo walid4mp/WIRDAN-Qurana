@@ -29,7 +29,7 @@ function checkAchievements() {
   if (got.length) { s.set({ achievements: { ...s.achievements, ...Object.fromEntries(got.map((a) => [a.id, todayKey()])) } }); const i = { ar: 0, fr: 1, en: 2 }[s.settings.lang]; toast(`${['وسام جديد', 'Nouveau badge', 'New badge'][i]} : ${got[0].title[i]}`); }
 }
 /** Every screen that needs onboarding first. Listed by name: an unlisted one would become the first screen of a new install. */
-const SCREENS = ['account', 'adhkar/[cat]', 'alarms', 'article/[id]', 'articles', 'card', 'challenges', 'downloads', 'gallery', 'hadith', 'inbox', 'khatma', 'leaderboard', 'legal/[doc]', 'location', 'notifications', 'prayer-settings', 'progress', 'qibla', 'quiz', 'quiz-play', 'ramadan', 'reader/[n]', 'settings', 'timetable', 'weather'];
+const SCREENS = ['about', 'account', 'adhkar/[cat]', 'alarms', 'article/[id]', 'articles', 'card', 'challenges', 'downloads', 'gallery', 'hadith', 'inbox', 'khatma', 'leaderboard', 'legal/[doc]', 'location', 'notifications', 'prayer-settings', 'privacy', 'progress', 'qibla', 'quiz', 'quiz-play', 'ramadan', 'reader/[n]', 'settings', 'timetable', 'weather'];
 function useServices(ready: boolean) {
   const router = useRouter(); const path = usePathname();
   useEffect(() => { track(path.split('/').slice(0, 2).join('/') || '/'); }, [path]);

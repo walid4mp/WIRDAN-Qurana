@@ -1,3 +1,4 @@
+import { pageUrl, trusted } from '../lib/links';
 import { canShow, DEFAULT_ADS, PROTECTED, type Placement } from '../ads';
 import { CITIES, cityLoc } from '../lib/cities';
 import { timesFor } from '../lib/prayer';
@@ -5,6 +6,7 @@ import { buildQuiz, generated, isCorrect, optionOrder, rng } from '../lib/quiz';
 import { SURAHS } from '../lib/quran';
 import { useRemote } from '../lib/remote';
 import { ayahUrl, RECITERS } from '../lib/reciters';
+import { outgoing } from '../lib/sync';
 import { plan } from '../lib/schedule';
 import { initialData, khatmaPlan, levelOf, pickData, sanitizeData, streak, todayKey, TOTAL_PAGES, useStore, type Khatma } from '../lib/store';
 import { mergeData } from '../lib/sync';
@@ -51,3 +53,15 @@ test('sync starts for someone who signs in after opening the app signed out', as
   await expect(syncNow()).rejects.toMatchObject({ code: 'no_server' }); api.useSession.setState({ user: null });
 });
 test('the city list starts with the phone’s own country, and search ignores accents', () => { const { searchCities } = jest.requireActual('../lib/cities'); const l = searchCities(''); expect(l).toHaveLength(CITIES.length); expect(l[0].country).toBe('DZ'); expect(searchCities('الجزاير').length + searchCities('alger').length).toBeGreaterThan(0); expect(searchCities('Médine')[0].country).toBe('SA'); expect(searchCities('medine')[0].country).toBe('SA'); });
+
+describe('official links', () => {
+  test('one address per page and language, on whsto.com only', () => {
+    expect(pageUrl('privacy', 'ar')).toBe('https://whsto.com/apps/wirdan/privacy/'); expect(pageUrl('delete-account', 'fr')).toBe('https://whsto.com/fr/apps/wirdan/delete-account/'); expect(pageUrl('app', 'en')).toBe('https://whsto.com/en/apps/wirdan/'); expect(pageUrl('whsto', 'ar')).toBe('https://whsto.com/');
+    for (const p of ['app', 'privacy', 'terms', 'delete-account', 'support', 'whsto'] as const) for (const l of ['ar', 'fr', 'en'] as const) expect(trusted(pageUrl(p, l))).toBe(true);
+    for (const bad of ['http://whsto.com/', 'https://whsto.com.evil.io/', 'https://evil.io/whsto.com', 'https://a:b@whsto.com/', 'https://whsto.com:8443/', 'javascript:alert(1)', 'intent://whsto.com', '']) expect(trusted(bad)).toBe(false);
+  });
+});
+test('an account receives only an approximate position', () => {
+  const d = initialData(); d.settings.location = { lat: 36.753768, lon: 3.058756, tz: 'Africa/Algiers', name: 'الجزائر', country: 'DZ' };
+  expect(outgoing(d).settings.location).toMatchObject({ lat: 36.75, lon: 3.06, name: 'الجزائر' }); expect(d.settings.location.lat).toBe(36.753768);
+});

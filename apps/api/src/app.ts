@@ -8,6 +8,7 @@ import { existsSync } from 'node:fs';
 import { ZodError, type ZodType } from 'zod';
 import type { Config } from './config.ts';
 import type { Db } from './db.ts';
+import { tidyDeletions } from './deletion.ts';
 import { createMailer, type Mailer } from './mail.ts';
 import accountRoutes from './routes/account.ts';
 import adminRoutes from './routes/admin.ts';
@@ -62,4 +63,4 @@ export async function recordError(db: Db, e: { source: string; message: string; 
   await db.query(`INSERT INTO app_errors (fingerprint, source, message, stack, screen) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (fingerprint) DO UPDATE SET count = app_errors.count + 1, last_seen = now(), resolved = false, screen = excluded.screen`, [fp, e.source, e.message, e.stack, e.screen ?? null]);
 }
 /** Retention promised in the privacy policy. */
-export async function cleanup(db: Db) { await db.query(`DELETE FROM app_errors WHERE last_seen < now() - interval '90 days'`); await db.query('DELETE FROM sessions WHERE expires_at < now()'); await db.query('DELETE FROM reset_codes WHERE expires_at < now()'); }
+export async function cleanup(db: Db, mail: Mailer | null = null) { await tidyDeletions(db, mail); await db.query(`DELETE FROM app_errors WHERE last_seen < now() - interval '90 days'`); await db.query('DELETE FROM sessions WHERE expires_at < now()'); await db.query('DELETE FROM reset_codes WHERE expires_at < now()'); }

@@ -7,6 +7,7 @@ PostgreSQL 14 or newer. SQL files in `apps/api/migrations` run in order at start
 | `users` | Account, scrypt hash, role, disabled flag, leaderboard opt-in, `token_version` |
 | `sessions` | Hashed refresh tokens grouped in families |
 | `reset_codes` | One hashed code per user, 30 minutes, 5 attempts |
+| `deletion_requests` | Account deletion requests: number, status, how the owner was verified. The email is erased when the request closes; the rest is kept one year |
 | `user_data` | One JSON document per user plus a version number |
 | `quiz_results`, `quiz_points` | Server-graded results; points once per question per day |
 | `content` | Questions, topics, challenges, articles, announcements, images, reciters, translations; key `(kind, id)`, `data` validated by `schemas.ts` |

@@ -1,4 +1,4 @@
-import { mdiAccountGroup, mdiAlertCircleOutline, mdiBellOutline, mdiBullhornOutline, mdiChartBar, mdiClipboardTextClockOutline, mdiFormatListChecks, mdiHelpCircleOutline, mdiImageMultipleOutline, mdiLogout, mdiMenu, mdiMicrophoneOutline, mdiNewspaperVariantOutline, mdiShieldCheckOutline, mdiTranslate, mdiTrophyOutline } from '@mdi/js';
+import { mdiAccountGroup, mdiAccountRemoveOutline, mdiAlertCircleOutline, mdiBellOutline, mdiBullhornOutline, mdiChartBar, mdiClipboardTextClockOutline, mdiFormatListChecks, mdiHelpCircleOutline, mdiImageMultipleOutline, mdiLogout, mdiMenu, mdiMicrophoneOutline, mdiNewspaperVariantOutline, mdiShieldCheckOutline, mdiTranslate, mdiTrophyOutline } from '@mdi/js';
 import '@fontsource/el-messiri/600.css';
 import '@fontsource/ibm-plex-sans-arabic/400.css';
 import '@fontsource/ibm-plex-sans-arabic/600.css';
@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { Content } from './content';
 import { LangCtx, login, logout, resume, setExpired, useL, type Lang, type Me } from './lib';
 import logo from './logo.png';
-import { Ads, Audit, Errors, Overview, Sources, Translations, Users } from './pages';
+import { Ads, Audit, Deletions, Errors, Overview, Sources, Translations, Users } from './pages';
 import './styles.css';
 import { Field, Ico, State, useSubmit } from './ui';
 function LangPick() { const { lang, setLang } = useL(); return <select className="lang" aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value as Lang)}><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select>; }
@@ -15,7 +15,7 @@ function Login({ onDone }: { onDone(m: Me): void }) { const { L } = useL(); cons
 function Panel({ me, out }: { me: Me; out(): void }) {
   const { L } = useL(); const [hash, setHash] = useState(location.hash.slice(2) || 'overview'); const [open, setOpen] = useState(false); useEffect(() => { const f = () => { setHash(location.hash.slice(2) || 'overview'); setOpen(false); scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   const nav: [string, string, string, React.ReactNode][] = [
-    ['overview', mdiChartBar, L('نظرة عامة', 'Vue d’ensemble', 'Overview'), <Overview />], ['users', mdiAccountGroup, L('المستخدمون', 'Utilisateurs', 'Users'), <Users me={me} />], ['questions', mdiHelpCircleOutline, L('الأسئلة', 'Questions', 'Questions'), <Content kind="question" />], ['categories', mdiFormatListChecks, L('أقسام المسابقات', 'Thèmes des quiz', 'Quiz topics'), <Content kind="category" />], ['challenges', mdiTrophyOutline, L('التحديات', 'Défis', 'Challenges'), <Content kind="challenge" />],
+    ['overview', mdiChartBar, L('نظرة عامة', 'Vue d’ensemble', 'Overview'), <Overview />], ['users', mdiAccountGroup, L('المستخدمون', 'Utilisateurs', 'Users'), <Users me={me} />], ['deletions', mdiAccountRemoveOutline, L('طلبات الحذف', 'Suppressions', 'Deletion requests'), <Deletions me={me} />], ['questions', mdiHelpCircleOutline, L('الأسئلة', 'Questions', 'Questions'), <Content kind="question" />], ['categories', mdiFormatListChecks, L('أقسام المسابقات', 'Thèmes des quiz', 'Quiz topics'), <Content kind="category" />], ['challenges', mdiTrophyOutline, L('التحديات', 'Défis', 'Challenges'), <Content kind="challenge" />],
     ['notifications', mdiBellOutline, L('الإشعارات', 'Notifications', 'Notifications'), <Content kind="announcement" />], ['articles', mdiNewspaperVariantOutline, L('المقالات', 'Articles', 'Articles'), <Content kind="article" />], ['cards', mdiImageMultipleOutline, L('الصور والبطاقات', 'Images et cartes', 'Images and cards'), <Content kind="card" />], ['reciters', mdiMicrophoneOutline, L('مصادر التلاوة', 'Récitations', 'Recitations'), <Content kind="reciter" />], ['sources', mdiShieldCheckOutline, L('مصادر النصوص', 'Sources des textes', 'Text sources'), <Sources />],
     ['translations', mdiTranslate, L('الترجمات', 'Traductions', 'Translations'), <Translations />], ['ads', mdiBullhornOutline, L('الإعلانات', 'Publicité', 'Ads'), <Ads me={me} />], ['errors', mdiAlertCircleOutline, L('الأخطاء', 'Erreurs', 'Errors'), <Errors />], ...(me.role === 'super_admin' ? [['audit', mdiClipboardTextClockOutline, L('سجل العمليات', 'Journal d’audit', 'Audit log'), <Audit />] as [string, string, string, React.ReactNode]] : []),
   ]; const cur = nav.find((n) => n[0] === hash) ?? nav[0];

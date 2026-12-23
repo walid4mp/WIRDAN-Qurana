@@ -4,13 +4,16 @@ import { buildApp, cleanup } from '../src/app.ts';
 import { QUESTIONS } from '../src/bank.ts';
 import type { Config } from '../src/config.ts';
 import { connect } from '../src/db.ts';
+import { createMailer, type Mailer } from '../src/mail.ts';
 import { migrate } from '../src/migrate.ts';
 import { firstSuperAdmin } from '../src/super-admin.ts';
 
 const url = process.env.TEST_DATABASE_URL ?? 'postgres://wirdan:wirdan@localhost:5432/wirdan_test';
 if (!/test/.test(new URL(url).pathname)) throw new Error('Refusing to wipe a database whose name does not contain "test".');
 const config: Config = { databaseUrl: url, jwtSecret: 'x'.repeat(40), port: 0, host: '', origins: ['https://app.example'], trustProxy: false, production: false, databaseSsl: false };
-const db = connect(url); const sent: { to: string; code: string }[] = []; type App = Awaited<ReturnType<typeof buildApp>>; let app: App, noMail: App;
+const db = connect(url); const sent: { to: string; code: string; ref?: string; kind?: string }[] = [];
+const mail: Mailer = { resetCode: async (to, code) => { sent.push({ to, code }); }, deletionCode: async (to, code, ref) => { sent.push({ to, code, ref, kind: 'code' }); }, deletionDone: async (to, ref) => { sent.push({ to, code: '', ref, kind: 'done' }); } };
+const mailed = async (n: number) => { for (let i = 0; i < 50 && sent.length < n; i++) await new Promise((r) => setTimeout(r, 20)); assert.equal(sent.length, n); }; type App = Awaited<ReturnType<typeof buildApp>>; let app: App, noMail: App;
 const PW = 'a long password 1';
 const call = async (method: string, path: string, o: { body?: unknown; token?: string; headers?: Record<string, string>; on?: App; raw?: Buffer } = {}) => {
   const r = await (o.on ?? app).inject({ method: method as 'GET', url: path, headers: { ...(o.token ? { authorization: `Bearer ${o.token}` } : {}), ...o.headers }, ...(o.raw ? { payload: o.raw } : o.body !== undefined ? { payload: o.body as object } : {}) });
@@ -18,9 +21,9 @@ const call = async (method: string, path: string, o: { body?: unknown; token?: s
 };
 const reg = async (n: string, role = 'user') => { const r = await call('POST', '/v1/auth/register', { body: { email: `${n}@Example.com`, password: PW, name: n.length > 1 ? n : n + n } }); assert.equal(r.status, 201); if (role !== 'user') await db.query('UPDATE users SET role = $2 WHERE id = $1', [r.json.user.id, role]); return { id: r.json.user.id as string, token: r.json.access as string, refresh: r.json.refresh as string }; };
 
-before(async () => { await db.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public'); assert.deepEqual(await migrate(db), ['001_init.sql']); assert.deepEqual(await migrate(db), []); app = await buildApp(config, db, { rateLimit: true, mail: { resetCode: async (to, code) => { sent.push({ to, code }); } } }); noMail = await buildApp(config, db, { mail: null }); });
+before(async () => { await db.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public'); assert.deepEqual(await migrate(db), ['001_init.sql', '002_deletion_requests.sql']); assert.deepEqual(await migrate(db), []); app = await buildApp(config, db, { rateLimit: true, mail }); noMail = await buildApp(config, db, { mail: null }); });
 // Strict routes allow 5-10 calls a minute per address, so each test gets a fresh server; the limit itself is tested below.
-beforeEach(async () => { await db.query(`TRUNCATE users, content, app_errors, usage_daily, media CASCADE`); await app.close(); app = await buildApp(config, db, { mail: { resetCode: async (to, code) => { sent.push({ to, code }); } } }); });
+beforeEach(async () => { await db.query(`TRUNCATE users, content, app_errors, usage_daily, media, deletion_requests CASCADE`); await app.close(); app = await buildApp(config, db, { mail }); });
 after(async () => { await app.close(); await noMail.close(); await db.end(); });
 
 test('register, login, profile and validation', async () => {
@@ -55,9 +58,49 @@ test('sync detects conflicts and isolates users', async () => {
 });
 test('deleting the account removes every row; the public form works too', async () => {
   const a = await reg('a'); await reg('b'); await call('PUT', '/v1/sync', { token: a.token, body: { baseVersion: 0, data: {} } }); await call('POST', '/v1/quiz/results', { token: a.token, body: { id: 'r', mode: 'daily', day: '2026-01-01', answers: [{ id: QUESTIONS[0].id, choice: 0 }] } });
-  assert.equal((await call('DELETE', '/v1/me', { token: a.token, body: { password: 'wrong' } })).status, 403); assert.equal((await call('DELETE', '/v1/me', { token: a.token, body: { password: PW } })).status, 204);
+  assert.equal((await call('DELETE', '/v1/me', { token: a.token, body: { password: 'wrong' } })).status, 403); assert.equal((await call('DELETE', '/v1/me', { token: a.token, body: { password: PW } })).json.status, 'completed'); assert.equal((await call('GET', '/v1/me', { token: a.token })).status, 401); assert.equal((await call('POST', '/v1/auth/refresh', { body: { refresh: a.refresh } })).status, 401);
   for (const t of ['user_data', 'quiz_results', 'quiz_points']) assert.equal((await db.query(`SELECT count(*)::int n FROM ${t}`)).rows[0].n, 0); const form = (p: string) => call('POST', '/account-deletion?lang=en', { raw: Buffer.from(new URLSearchParams({ email: 'b@example.com', password: p }).toString()), headers: { 'content-type': 'application/x-www-form-urlencoded' } });
   assert.equal((await form('bad')).status, 401); assert.match((await form(PW)).text, /have been deleted/); assert.equal((await db.query('SELECT count(*)::int n FROM users')).rows[0].n, 0);
+});
+test('website deletion with the password: checked, recorded without personal data, sessions ended, owner told', async () => {
+  const a = await reg('a'); const other = await reg('b'); sent.length = 0; const del = (body: object) => call('POST', '/v1/deletion-requests', { body });
+  assert.equal((await del({ email: 'a@example.com', password: PW })).status, 400, 'needs an explicit confirmation'); assert.equal((await del({ email: 'a@example.com', password: 'not it at all', confirm: true })).status, 401);
+  assert.equal((await db.query('SELECT count(*)::int n FROM deletion_requests')).rows[0].n, 0);
+  await db.query('UPDATE users SET disabled = true WHERE id = $1', [a.id]); // a suspended owner may still delete
+  const r = await del({ email: 'A@example.com', password: PW, confirm: true, lang: 'fr' }); assert.deepEqual([r.status, r.json.status], [200, 'completed']);
+  const row = (await db.query('SELECT * FROM deletion_requests')).rows[0]; assert.deepEqual([row.status, row.method, row.source, row.email, row.user_id, row.code_hash], ['completed', 'password', 'web', null, null, null]);
+  const st = await call('GET', `/v1/deletion-requests/${r.json.ref.toLowerCase()}`); assert.equal(st.json.status, 'completed'); assert.ok(st.json.closedAt); assert.doesNotMatch(st.text, /example\.com/);
+  assert.equal((await call('POST', '/v1/auth/refresh', { body: { refresh: a.refresh } })).status, 401); await mailed(1); assert.deepEqual(sent[0], { to: 'a@example.com', code: '', ref: r.json.ref, kind: 'done' });
+  assert.equal((await call('GET', '/v1/me', { token: other.token })).status, 200); assert.equal((await call('GET', '/v1/deletion-requests/ZZZZZZZZZZ')).status, 404);
+});
+test('website deletion without the password: a code proves ownership, strangers learn nothing', async () => {
+  await reg('a'); sent.length = 0; const open = (email: string, on?: App) => call('POST', '/v1/deletion-requests', { on, body: { email, confirm: true, lang: 'en' } }); const confirm = (ref: string, code: string) => call('POST', `/v1/deletion-requests/${ref}/confirm`, { body: { code } });
+  const r = await open('a@example.com'), ghost = await open('ghost@example.com'); assert.deepEqual([r.status, r.json.status, r.json.codeSent], [202, 'pending', true]); assert.deepEqual([ghost.status, ghost.json.status, ghost.json.codeSent], [202, 'pending', true]); await mailed(1); assert.equal(sent[0].to, 'a@example.com');
+  assert.equal((await open('a@example.com')).json.error, 'already_requested'); assert.equal((await open('ghost@example.com')).json.error, 'already_requested');
+  assert.deepEqual([(await confirm(r.json.ref, 'WRONGCODE2')).json.error, (await confirm(ghost.json.ref, sent[0].code)).json.error], ['invalid_code', 'invalid_code']); assert.equal((await db.query('SELECT count(*)::int n FROM users')).rows[0].n, 1);
+  assert.equal((await confirm(r.json.ref, sent[0].code.toLowerCase())).json.status, 'completed'); await mailed(2); assert.equal((await db.query('SELECT count(*)::int n FROM users')).rows[0].n, 0); assert.equal((await confirm(r.json.ref, sent[0].code)).status, 400);
+});
+test('a deletion code dies after five guesses, after 30 minutes, and when replaced', async () => {
+  await reg('a'); const open = async () => { sent.length = 0; const r = await call('POST', '/v1/deletion-requests', { body: { email: 'a@example.com', confirm: true } }); await mailed(1); return { ref: r.json.ref as string, code: sent[0].code }; }; const use = async (x: { ref: string; code: string }) => (await call('POST', `/v1/deletion-requests/${x.ref}/confirm`, { body: { code: x.code } })).status;
+  const one = await open(); await db.query('UPDATE deletion_requests SET attempts = 5'); assert.equal(await use(one), 400); await db.query(`UPDATE deletion_requests SET attempts = 0, created_at = now() - interval '31 minutes'`); assert.equal(await use(one), 400);
+  const two = await open(); assert.equal((await call('GET', `/v1/deletion-requests/${one.ref}`)).json.reason, 'replaced'); await db.query(`UPDATE deletion_requests SET created_at = now() WHERE ref = $1`, [one.ref]); assert.equal(await use(one), 400); assert.equal(await use(two), 200);
+});
+test('requests that need a person: Super Admin approves or rejects; interrupted and forgotten ones are tidied', async () => {
+  await reg('a'); await reg('b'); await reg('c'); const boss = await reg('boss', 'super_admin'), staff = await reg('staff', 'admin'); const open = async (n: string) => (await call('POST', '/v1/deletion-requests', { on: noMail, body: { email: `${n}@example.com`, confirm: true } })).json;
+  const a = await open('a'); assert.equal(a.codeSent, false); const g = await open('ghost'); const list = (await call('GET', '/v1/admin/deletions?status=pending', { token: staff.token })).json; assert.equal(list.total, 2); const id = (ref: string) => list.rows.find((x: any) => x.ref === ref).id; assert.deepEqual(list.rows.map((x: any) => x.exists).sort(), [false, true]);
+  const approve = (i: string, token: string, password = PW) => call('POST', `/v1/admin/deletions/${i}/approve`, { token, body: { password } }); assert.equal((await approve(id(a.ref), staff.token)).status, 403); assert.equal((await approve(id(a.ref), boss.token, 'wrong')).status, 403);
+  assert.equal((await approve(id(a.ref), boss.token)).json.status, 'completed'); assert.equal((await approve(id(a.ref), boss.token)).json.error, 'request_closed'); assert.equal((await db.query(`SELECT count(*)::int n FROM users WHERE email = 'a@example.com'`)).rows[0].n, 0);
+  assert.equal((await call('POST', `/v1/admin/deletions/${id(g.ref)}/reject`, { token: staff.token })).status, 403); assert.equal((await call('POST', `/v1/admin/deletions/${id(g.ref)}/reject`, { token: boss.token })).status, 204); assert.equal((await call('GET', `/v1/deletion-requests/${g.ref}`)).json.status, 'rejected');
+  assert.doesNotMatch(JSON.stringify((await db.query(`SELECT action, target, detail FROM audit_log WHERE action LIKE 'deletion.%'`)).rows), /example\.com/);
+  const b = await open('b'), c = await open('c'); await db.query(`UPDATE deletion_requests SET status = 'processing', method = 'manual', updated_at = now() - interval '5 minutes' WHERE ref = $1`, [b.ref]); await db.query(`UPDATE deletion_requests SET created_at = now() - interval '31 days' WHERE ref = $1`, [c.ref]); await cleanup(db);
+  const st = async (ref: string) => { const j = (await call('GET', `/v1/deletion-requests/${ref}`)).json; return [j.status, j.reason]; }; assert.deepEqual([await st(b.ref), await st(c.ref)], [['completed', null], ['rejected', 'expired']]); assert.deepEqual((await db.query(`SELECT email FROM users WHERE role = 'user'`)).rows, [{ email: 'c@example.com' }]);
+  await db.query(`UPDATE deletion_requests SET closed_at = now() - interval '366 days'`); await cleanup(db); assert.equal((await db.query('SELECT count(*)::int n FROM deletion_requests')).rows[0].n, 0);
+  const last = await call('POST', '/v1/deletion-requests', { body: { email: 'boss@example.com', password: PW, confirm: true } }); assert.deepEqual([last.status, last.json.error], [409, 'last_super_admin']); assert.equal((await db.query('SELECT status, reason FROM deletion_requests')).rows[0].reason, 'last_super_admin');
+});
+test('mail goes out over HTTPS when a Brevo key is set; no provider means no mailer', async () => {
+  assert.equal(createMailer(config), null); assert.equal(createMailer({ ...config, brevoKey: 'k' }), null); const old = globalThis.fetch; const seen: any[] = [];
+  globalThis.fetch = (async (u: string, o: any) => { seen.push([u, o.headers['api-key'], JSON.parse(o.body)]); return new Response('{}', { status: seen.length > 1 ? 401 : 201 }); }) as typeof fetch;
+  try { const m = createMailer({ ...config, brevoKey: 'k', mailFrom: 'WIRDAN <a@b.co>' })!; await m.deletionCode('x@y.zz', 'CODE', 'REF', 'en'); assert.equal(seen[0][0], 'https://api.brevo.com/v3/smtp/email'); assert.deepEqual([seen[0][1], seen[0][2].sender, seen[0][2].to], ['k', { email: 'a@b.co', name: 'WIRDAN' }, [{ email: 'x@y.zz' }]]); assert.match(seen[0][2].textContent, /CODE[\s\S]*REF/); await assert.rejects(m.deletionDone('x@y.zz', 'REF', 'ar'), /401/); } finally { globalThis.fetch = old; }
 });
 test('quiz points are computed by the server and cannot be repeated', async () => {
   const a = await reg('a'), b = await reg('b'); await call('PATCH', '/v1/me', { token: a.token, body: { showOnBoard: true } }); const mc = QUESTIONS.find((q) => q.type === 'mc')!, tf = QUESTIONS.find((q) => q.type === 'tf' && q.answer === true)!;
@@ -82,9 +125,9 @@ test('media accepts real images only', async () => {
 });
 test('every admin route refuses guests and ordinary users; super routes refuse admins', async () => {
   const u = await reg('u'), a = await reg('a', 'admin'); const id = u.id; const art = '/content/article';
-  const routes: [string, string][] = [['GET', '/stats'], ['GET', '/users'], ['POST', `/users/${id}/status`], ['POST', `/users/${id}/reset-code`], ['POST', `/users/${id}/role`], ['POST', `/users/${id}/delete`], ['GET', art], ['PUT', `${art}/x`], ['DELETE', `${art}/x`], ['GET', '/ads'], ['PUT', '/ads'], ['GET', '/errors'], ['POST', `/errors/${id}`], ['GET', '/audit'], ['GET', '/sources'], ['POST', '/media']];
+  const routes: [string, string][] = [['GET', '/stats'], ['GET', '/users'], ['POST', `/users/${id}/status`], ['POST', `/users/${id}/reset-code`], ['POST', `/users/${id}/role`], ['POST', `/users/${id}/delete`], ['GET', art], ['PUT', `${art}/x`], ['DELETE', `${art}/x`], ['GET', '/deletions'], ['POST', `/deletions/${id}/approve`], ['POST', `/deletions/${id}/reject`], ['GET', '/ads'], ['PUT', '/ads'], ['GET', '/errors'], ['POST', `/errors/${id}`], ['GET', '/audit'], ['GET', '/sources'], ['POST', '/media']];
   for (const [m, p] of routes) { assert.deepEqual([m, p, (await call(m, `/v1/admin${p}`)).status], [m, p, 401]); assert.deepEqual([m, p, (await call(m, `/v1/admin${p}`, { token: u.token })).status], [m, p, 403]); }
-  for (const [m, p] of [['POST', `/users/${id}/role`], ['POST', `/users/${id}/delete`], ['PUT', '/ads'], ['GET', '/audit']]) assert.equal((await call(m, `/v1/admin${p}`, { token: a.token, body: m === 'GET' ? undefined : {} })).status, 403);
+  for (const [m, p] of [['POST', `/deletions/${id}/approve`], ['POST', `/deletions/${id}/reject`], ['POST', `/users/${id}/role`], ['POST', `/users/${id}/delete`], ['PUT', '/ads'], ['GET', '/audit']]) assert.equal((await call(m, `/v1/admin${p}`, { token: a.token, body: m === 'GET' ? undefined : {} })).status, 403);
 });
 test('user management respects roles, passwords and the last Super Admin', async () => {
   const s = await reg('root', 'super_admin'), a = await reg('adm', 'admin'), a2 = await reg('adm2', 'admin'), u = await reg('u'); const st = (t: string, id: string, disabled: boolean) => call('POST', `/v1/admin/users/${id}/status`, { token: t, body: { disabled } });

@@ -28,4 +28,5 @@ export class Tokens {
   async close(db: Q, refresh: string) { await db.query('DELETE FROM sessions WHERE family = (SELECT family FROM sessions WHERE token_hash = $1)', [sha(refresh)]); }
 }
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-export async function issueResetCode(db: Q, userId: string) { const code = Array.from({ length: 10 }, () => ALPHABET[randomInt(ALPHABET.length)]).join(''); await db.query(`INSERT INTO reset_codes (user_id, code_hash, expires_at) VALUES ($1, $2, now() + interval '30 minutes') ON CONFLICT (user_id) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at, attempts = 0`, [userId, sha(code)]); return code; }
+export const randomCode = (n = 10) => Array.from({ length: n }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
+export async function issueResetCode(db: Q, userId: string) { const code = randomCode(); await db.query(`INSERT INTO reset_codes (user_id, code_hash, expires_at) VALUES ($1, $2, now() + interval '30 minutes') ON CONFLICT (user_id) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at, attempts = 0`, [userId, sha(code)]); return code; }

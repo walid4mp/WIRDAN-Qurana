@@ -24,6 +24,8 @@ export function mergeData(l: Data, r: Data): Data {
     pagesLog: maxMap(l.pagesLog, r.pagesLog), cards: byId(l.cards, r.cards, (x) => x.id), readInbox: [...new Set([...l.readInbox, ...(r.readInbox ?? [])])],
   };
 }
+/** The account keeps the place to about one kilometre; the exact position stays on the device. */
+export const outgoing = (d: Data): Data => { const l = d.settings.location; const r = (n: number) => Math.round(n * 100) / 100; return l ? { ...d, settings: { ...d.settings, location: { ...l, lat: r(l.lat), lon: r(l.lon) } } } : d; };
 let applying = false; let timer: ReturnType<typeof setTimeout> | undefined; let busy: Promise<void> | null = null;
 /** Location and notification switches belong to a device, not to the account. */
 const adopt = (r: Data) => { const s = useStore.getState().settings; applying = true; useStore.getState().replaceAll({ ...r, onboarded: true, settings: { ...s, ...r.settings, notifications: s.notifications, location: s.location ?? r.settings.location } }); applying = false; };
@@ -40,7 +42,7 @@ export function syncNow(): Promise<void> {
         else if (!dirty) { await saveSession({ lastSync: new Date().toISOString() }); return; }
         if (remote.data && remote.version !== version && !dirty) { await saveSession({ version: remote.version, lastSync: new Date().toISOString() }); return; }
         useSession.setState({ dirty: false });
-        try { const r = await api('PUT', '/sync', { baseVersion: remote.version, data: pickData(useStore.getState()) }); await saveSession({ version: r.version, lastSync: new Date().toISOString() }); return; }
+        try { const r = await api('PUT', '/sync', { baseVersion: remote.version, data: outgoing(pickData(useStore.getState())) }); await saveSession({ version: r.version, lastSync: new Date().toISOString() }); return; }
         catch (e) { useSession.setState({ dirty: true }); if (!(e instanceof ApiError && e.status === 409)) throw e; }
       }
     } finally { busy = null; }

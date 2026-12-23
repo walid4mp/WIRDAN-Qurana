@@ -6,7 +6,8 @@ import type { Q } from '../db.ts';
 import { tx } from '../db.ts';
 import { ads, itemId, KINDS, type Kind } from '../schemas.ts';
 import { issueResetCode, verifyPassword } from '../security.ts';
-import { checkLogin, guardLastSuper } from './account.ts';
+import { guardLastSuper, reject, runDeletion } from '../deletion.ts';
+import { checkLogin } from './account.ts';
 
 const COOKIE = 'wirdan_admin';
 const kind = z.enum(Object.keys(KINDS) as [Kind, ...Kind[]]);
@@ -14,7 +15,7 @@ const sniff = (b: Buffer) => (b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 
 const page = z.object({ page: z.coerce.number().int().min(1).max(100000).default(1) }); const SIZE = 50;
 
 export default async function (app: FastifyInstance) {
-  const { db, tokens, auth, config } = app.ctx;
+  const { db, tokens, auth, config, mail } = app.ctx;
   const audit = (c: Q, req: FastifyRequest, action: string, target: string, detail: object = {}) => c.query('INSERT INTO audit_log (actor_id, actor_email, action, target, detail, ip) VALUES ($1,$2,$3,$4,$5,$6)', [req.me.id, req.me.email, action, target, JSON.stringify(detail), req.ip]);
   const setCookie = (rep: FastifyReply, v: string) => rep.setCookie(COOKIE, v, { httpOnly: true, sameSite: 'strict', secure: config.production, path: '/v1/admin/session', maxAge: 12 * 3600 });
   const profile = (u: Me) => ({ id: u.id, email: u.email, name: u.name, role: u.role });
@@ -43,6 +44,11 @@ export default async function (app: FastifyInstance) {
     a.post('/users/:id/reset-code', strict(), async (req) => tx(db, async (c) => { const u = await target(c, req); await audit(c, req, 'user.reset_code', u.id); return { code: await issueResetCode(c, u.id), minutes: 30 }; }));
     a.post('/users/:id/role', { ...strict(), ...superOnly }, async (req, rep) => { const b = parse(z.object({ role: z.enum(['user', 'admin', 'super_admin']), password: z.string().max(200) }), req.body); await confirm(req, b.password); await tx(db, async (c) => { const u = await target(c, req); if (b.role !== 'super_admin') await guardLastSuper(c, u.id); await c.query('UPDATE users SET role = $2, token_version = token_version + 1 WHERE id = $1', [u.id, b.role]); await audit(c, req, 'user.role', u.id, { from: u.role, to: b.role }); }); return rep.code(204).send(); });
     a.post('/users/:id/delete', { ...strict(), ...superOnly }, async (req, rep) => { const b = parse(z.object({ password: z.string().max(200) }), req.body); await confirm(req, b.password); await tx(db, async (c) => { const u = await target(c, req); await guardLastSuper(c, u.id); await c.query('DELETE FROM users WHERE id = $1', [u.id]); await audit(c, req, 'user.delete', u.id, { role: u.role }); }); return rep.code(204).send(); });
+
+    a.get('/deletions', async (req) => { const q = parse(page.extend({ status: z.enum(['', 'pending', 'processing', 'completed', 'rejected']).default('') }), req.query); const r = await db.query(`SELECT id, ref, email, user_id IS NOT NULL "exists", source, method, status, reason, created_at, closed_at, count(*) OVER ()::int total FROM deletion_requests WHERE $1 = '' OR status = $1 ORDER BY status = 'pending' DESC, created_at DESC LIMIT ${SIZE} OFFSET $2`, [q.status, (q.page - 1) * SIZE]); return { total: r.rows[0]?.total ?? 0, size: SIZE, rows: r.rows.map(({ total: _t, ...x }) => x) }; });
+    /** Only after the owner has been verified by hand, e.g. by a message from the registered address. */
+    a.post('/deletions/:id/approve', { ...strict(), ...superOnly }, async (req) => { const id = parse(z.uuid(), (req.params as any).id); const b = parse(z.object({ password: z.string().max(200) }), req.body); await confirm(req, b.password); const done = await runDeletion(db, id, 'manual', mail, (e) => req.log.error(e)); await audit(db, req, 'deletion.approve', done.ref); return done; });
+    a.post('/deletions/:id/reject', superOnly, async (req, rep) => { const id = parse(z.uuid(), (req.params as any).id); await tx(db, async (c) => { await reject(c, id, 'not_verified'); await audit(c, req, 'deletion.reject', id); }); return rep.code(204).send(); });
 
     a.get('/content/:kind', async (req) => {
       const k = parse(kind, (req.params as any).kind); const rows = (await db.query('SELECT id, data, published, updated_at FROM content WHERE kind = $1 ORDER BY updated_at DESC, id', [k])).rows as { id: string; data: object; published: boolean; bundled?: boolean; edited?: boolean }[];

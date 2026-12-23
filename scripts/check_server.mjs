@@ -17,7 +17,12 @@ if (a.json?.access) {
   check((await call('PUT', '/v1/sync', { baseVersion: 0, data }, t)).status === 409, 'an outdated write is refused');
   check((await call('GET', '/v1/admin/stats', null, t)).status === 403, 'admin data refuses ordinary users');
   check((await call('GET', '/v1/leaderboard?period=week', null, t)).status === 200, 'leaderboard');
-  check((await call('DELETE', '/v1/me', { password }, t)).status === 204, 'delete the account'); check((await call('GET', '/v1/me', null, t)).status === 401, 'the deleted account has no access');
+  // A request without the password proves nothing: it waits, and the account stays.
+  const w = await call('POST', '/v1/deletion-requests', { email, confirm: true, lang: 'en' }); check(w.status === 202 && w.json.status === 'pending', 'a deletion request without a password waits', w.text.slice(0, 120));
+  check((await call('POST', '/v1/deletion-requests', { email, password: 'someone else', confirm: true, lang: 'en' })).status === 401, 'a wrong password deletes nothing'); check((await call('GET', '/v1/me', null, t)).status === 200, 'the account is still there');
+  const d = await call('POST', '/v1/deletion-requests', { email, password, confirm: true, lang: 'en' }, null, { origin: 'https://whsto.com' }); check(d.status === 200 && d.json.status === 'completed', 'delete the account from the website form', d.text.slice(0, 120)); check(d.headers.get('access-control-allow-origin') === 'https://whsto.com', 'whsto.com may use the form');
+  check((await call('GET', `/v1/deletion-requests/${d.json?.ref}`)).json?.status === 'completed', 'the request number shows its status'); check((await call('POST', '/v1/auth/login', { email, password })).status === 401, 'the deleted account cannot sign in');
+  const e2 = `check2-${tag}@example.com`; const n = await call('POST', '/v1/auth/register', { email: e2, password, name: 'Server check' }); const m = await call('DELETE', '/v1/me', { password }, n.json?.access); check(m.status === 200 && m.json.status === 'completed', 'delete an account from the app'); check((await call('GET', '/v1/me', null, t)).status === 401, 'the deleted account has no access');
 }
 // Every request claims another address; the limit must still apply to the real one.
 const s = []; for (let i = 0; i < 14; i++) s.push((await call('POST', '/v1/auth/login', { email: `nobody-${tag}-${i}@example.com`, password }, null, { 'x-forwarded-for': `198.51.100.${i + 1}` })).status);

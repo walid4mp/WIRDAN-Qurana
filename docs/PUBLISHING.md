@@ -7,8 +7,10 @@
 ## قبل أي نشر
 
 1. مراجعة شرعية للمحتوى: راجع [CONTENT.md](CONTENT.md).
-2. استضافة الخادم وقاعدة البيانات (`Dockerfile` و`render.yaml` جاهزان) إن أردت الحسابات والمزامنة والترتيب. من دونه ينشر التطبيق بوضع محلي كامل.
-3. في إعدادات المستودع، Actions ثم Variables: أضف `EXPO_PUBLIC_API_URL` و`EXPO_PUBLIC_SUPPORT_EMAIL`.
+2. الخادم منشور على Render بالخطة المجانية: ‎`https://wirdan-api-ba2g.onrender.com`. **قاعدة البيانات المجانية تنتهي في 22 يناير 2027**، ثم تُحذف بعد 14 يوماً. قبل دعوة مستخدمين حقيقيين غيّر الخطتين في `render.yaml` إلى `basic-256mb` و`starter`.
+   - حساب Super Admin الأول: في لوحة Render، خدمة wirdan-api-ba2g، صفحة Environment، أضف `ADMIN_EMAIL` و`ADMIN_PASSWORD` (10 أحرف على الأقل). يُنشأ عند إعادة التشغيل، ثم احذف `ADMIN_PASSWORD`. لوحة الإدارة: ‎`https://wirdan-api-ba2g.onrender.com/admin/`.
+   - رسائل استعادة كلمة المرور: أضف `SMTP_URL` و`MAIL_FROM`. من دونهما يصدر المدير رمز الاستعادة من اللوحة.
+3. في إعدادات المستودع، Actions ثم Variables: أضف `EXPO_PUBLIC_SUPPORT_EMAIL`، و`EXPO_PUBLIC_API_URL` إن غيّرت عنوان الخادم.
 4. رابط سياسة الخصوصية: ‎`https://خادمك/privacy`، ورابط حذف الحساب: ‎`https://خادمك/account-deletion`. اعرض النص على مختص قانوني.
 5. تجربة على هواتف حقيقية: الأذان والتطبيق مغلق، والاتجاه، والبوصلة، والتلاوة في الخلفية.
 

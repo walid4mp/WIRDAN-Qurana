@@ -21,5 +21,6 @@ services:
         fromDatabase: { name: wirdan-db, property: connectionString }
       - key: JWT_SECRET
         generateValue: true
+      # Render puts Cloudflare and two proxies of its own in front. Measured: with 2 the API saw Cloudflare's address, not the visitor's.
       - key: TRUST_PROXY
-        value: "true"
+        value: "3"

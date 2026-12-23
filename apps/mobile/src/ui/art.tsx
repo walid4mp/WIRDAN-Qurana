@@ -19,17 +19,21 @@ export const SKY: Record<Prayer, { g: [string, string, string]; ink: string; sof
   isha: { g: ['#04130F', '#0A2E27', '#1C5647'], ink: '#FFFBEF', soft: '#C9D9CD', night: true, wall: '#020C09' },
 };
 const STARS = [[30, 20, 1.2], [78, 48, 0.8], [120, 16, 1], [168, 60, 0.7], [205, 26, 1.3], [250, 44, 0.8], [292, 14, 1], [330, 58, 1.1], [368, 28, 0.8], [52, 80, 0.7], [146, 92, 0.8], [310, 96, 0.9]];
+const WINGS = [...Array(40).keys()].flatMap((i) => [-20 - i * 32, 400 + i * 32]);
+const SIDES = [...Array(9).keys()].flatMap((i) => [-116 - i * 160, 484 + i * 160]);
 /** Horseshoe-arched arcade with a square Maghrebi minaret. */
 export function Mosque({ wall, lit, height = 118 }: { wall: string; lit: string; height?: number | `${number}%` }) {
   const arch = (x: number, w = 20, y = 160) => `M${x} ${y}v-20a${w * 0.53} ${w * 0.55} 0 1 1 ${w} 0v20z`;
-  return <Svg width="100%" height={height} viewBox="0 0 400 160" preserveAspectRatio="xMidYMax slice">
+  return <Svg width="100%" height={height} viewBox="0 0 400 160" preserveAspectRatio="xMidYMax meet">
+    {/* The arcade runs past the 400-unit drawing on both sides, so wide screens get a longer wall instead of a cropped dome. */}
     <G fill={wall}>
+      <Rect x={-1600} y={122} width={3600} height={39} />{SIDES.map((x) => <Path key={x} d={`M${x} 124c-4-18 8-25 22-37c14 12 26 19 22 37z`} />)}
       <Path d="M306 160V46h34v114z" /><Path d="M303 46v-7h5v-5h6v5h6v-5h6v5h6v-5h6v5h5v7z" /><Path d="M314 34V16h18v18z" /><Path d="M313 16c0-7 6-8 10-14c4 6 10 7 10 14z" /><Rect x={322.2} y={-8} width={1.6} height={12} />
       <Path d="M0 160v-38h400v38z" /><Path d="M118 124c-8-34 12-46 42-70c30 24 50 36 42 70z" /><Rect x={159} y={36} width={2} height={20} /><Path d="M108 122h104v8H108z" />
       <Path d="M44 124c-4-18 8-25 22-37c14 12 26 19 22 37z" /><Path d="M232 124c-4-18 8-25 22-37c14 12 26 19 22 37z" /><Path d="M360 122c-2-13 6-18 16-27c10 9 18 14 16 27z" />
       <Path d="M0 122v-5h6v5h8v-5h6v5h8v-5h6v5h360v0h6v38H0z" />
     </G>
-    <G fill={lit}>{[12, 44, 76, 108].map((x) => <Path key={x} d={arch(x)} opacity={0.85} />)}<Path d={arch(147, 26)} />{[192, 224, 256].map((x) => <Path key={x} d={arch(x)} opacity={0.85} />)}<Path d={arch(364)} opacity={0.85} /><Path d="M317 74v-9a6.500 6.500 0 1 1 12 0v9z" opacity={0.9} /><Path d="M317 104v-9a6.500 6.500 0 1 1 12 0v9z" opacity={0.55} /></G>
+    <G fill={lit}>{WINGS.map((x) => <Path key={x} d={arch(x)} opacity={0.85} />)}{[12, 44, 76, 108].map((x) => <Path key={x} d={arch(x)} opacity={0.85} />)}<Path d={arch(147, 26)} />{[192, 224, 256].map((x) => <Path key={x} d={arch(x)} opacity={0.85} />)}<Path d={arch(364)} opacity={0.85} /><Path d="M317 74v-9a6.500 6.500 0 1 1 12 0v9z" opacity={0.9} /><Path d="M317 104v-9a6.500 6.500 0 1 1 12 0v9z" opacity={0.55} /></G>
     <Circle cx={160} cy={33} r={3.4} fill={lit} /><Circle cx={161.6} cy={32} r={2.8} fill={wall} />
   </Svg>;
 }

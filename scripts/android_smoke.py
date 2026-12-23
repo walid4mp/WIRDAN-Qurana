@@ -5,14 +5,14 @@ def adb(*a, check=True): return subprocess.run(['adb', *a], capture_output=True,
 def sh(c, check=False): return adb('shell', c, check=check).decode(errors='replace')
 def shot(name):
     global n; n += 1; (out / f'{n:02d}-{name}.png').write_bytes(adb('exec-out', 'screencap', '-p')); print('shot', name, flush=True)
-def nodes():
+def nodes(kind=None):
     # Screens with a running countdown are rarely idle, so a dump can fail; the old file must not be read again as if it were new.
     for _ in range(8):
         raw = sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml 2>/dev/null')
         m = re.search(r'text="Close app"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', raw)
         if m and "isn't responding" in raw.replace('&apos;', "'").replace('’', "'") and 'WIRDAN' not in raw:
             x1, y1, x2, y2 = map(int, m.groups()); print('closing a system dialog', flush=True); sh(f'input tap {(x1 + x2) // 2} {(y1 + y2) // 2}'); time.sleep(2); continue
-        try: return [(x.get('text') or '', x.get('content-desc') or '', tuple(map(int, re.findall(r'\d+', x.get('bounds'))))) for x in ET.fromstring(raw[raw.index('<?xml'):]).iter('node')]
+        try: return [(x.get('text') or '', x.get('content-desc') or '', tuple(map(int, re.findall(r'\d+', x.get('bounds'))))) for x in ET.fromstring(raw[raw.index('<?xml'):]).iter('node') if kind in (None, x.get('class'))]
         except (ValueError, ET.ParseError): time.sleep(0.37)
     return []
 def find(t, wait=25, exact=False):
@@ -75,11 +75,22 @@ go('settings'); sh(f'input swipe {w // 2} {h * 4 // 5} {w // 2} {h // 10} 300');
 tap('سياسة الخصوصية', exact=True); time.sleep(8); front = sh('dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity"'); print(front.strip()); check(PKG not in front or 'CustomTab' in front, 'the privacy policy opens in the browser'); shot('policy-browser'); sh('am force-stop com.android.chrome'); time.sleep(2)
 go('about'); check(bool(need('حول التطبيق', 15)), 'the About screen opens'); shot('about-ar')
 def write(label, value):
-    tap(label, 15, True); sh(f"input text '{value}'"); time.sleep(1); sh('input keyevent 111'); time.sleep(1)
+    # The visible label carries the same words as the field, so only a text field is accepted; what was typed is read back.
+    for _ in range(3):
+        box = None; end = time.time() + 15
+        while not box and time.time() < end: box = next((b for t, d, b in nodes('android.widget.EditText') if d == label), None)
+        if not box: break
+        sh(f'input tap {(box[0] + box[2]) // 2} {(box[1] + box[3]) // 2}'); time.sleep(1.5); sh('input keyevent 123; input keyevent ' + '67 ' * 60); sh(f"input text '{value}'"); time.sleep(1)
+        got = next((t for t, d, b in nodes('android.widget.EditText') if d == label), '')
+        if 'mInputShown=true' in sh('dumpsys input_method'): sh('input keyevent 4'); time.sleep(1)  # Back closes the keyboard only
+        if len(got) == len(value) or (label == 'كلمة المرور' and not got): return  # a password may be hidden from the dump; the next step proves it
+        print('field', label, 'holds', len(got), 'characters', flush=True)
+    fails.append(f'could not type into {label}'); print('FAIL could not type into', label, flush=True)
 mail = f'emulator-{int(time.time())}@example.com'; pw = 'Emulator2026test'
 go('account'); tap('حساب جديد', 20, True); write('الاسم', 'Emulator'); write('البريد الإلكتروني', mail); write('كلمة المرور', pw); tap('إنشاء الحساب', 20, True)
 if find(mail, 100):
-    shot('account-ar'); go('privacy'); tap('حذف الحساب', 20, True); shot('delete-warning-ar'); tap('فهمت، وأريد حذف حسابي', 15, True); tap('متابعة', 15, True); write('كلمة المرور', pw); shot('delete-verify-ar'); tap('حذف حسابي نهائياً', 15, True)
+    shot('account-ar'); go('privacy'); need('حذف الحساب', 20, True); row = [b for t, d, b in nodes() if 'حذف الحساب' in (t, d)][-1]  # the group title above says the same
+    sh(f'input tap {(row[0] + row[2]) // 2} {(row[1] + row[3]) // 2}'); time.sleep(2); shot('delete-warning-ar'); tap('فهمت، وأريد حذف حسابي', 15, True); tap('متابعة', 15, True); write('كلمة المرور', pw); shot('delete-verify-ar'); tap('حذف حسابي نهائياً', 15, True)
     check(bool(need('حُذف حسابك', 90)), 'the account is deleted from inside the app'); shot('delete-done-ar')
     import json, urllib.request, urllib.error
     try: urllib.request.urlopen(urllib.request.Request('https://wirdan-api-ba2g.onrender.com/v1/auth/login', json.dumps({'email': mail, 'password': pw}).encode(), {'Content-Type': 'application/json'}), timeout=90); gone = False

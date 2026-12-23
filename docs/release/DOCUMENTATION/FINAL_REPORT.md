@@ -12,12 +12,12 @@
 | 4 | حذف الحساب | https://whsto.com/apps/wirdan/delete-account/ كذلك. الخادم الذي يخدم النموذج يعمل الآن |
 | 5 | الدعم | https://whsto.com/apps/wirdan/support/ كذلك |
 | 6 | الروابط داخل التطبيق | في الإعدادات وصفحة «حول التطبيق». صفحة السياسة تُظهر 404 في المتصفح حتى النشر |
-| 7 | ملف AAB | `ANDROID/AAB/wirdan-qurana.aab`، والحجم في `BUILD_REPORT.md` |
-| 8 | نسخة التجربة | `ANDROID/APK_TEST/wirdan-qurana.apk` |
+| 7 | ملف AAB | `ANDROID/AAB/wirdan-qurana.aab`، 62 ميغابايت، موقّع بمفتاح الرفع |
+| 8 | نسخة التجربة | `ANDROID/APK_TEST/wirdan-qurana.apk`، و[صفحة التنزيل](https://github.com/walid4mp/WIRDAN-Qurana/releases/tag/preview-f618c09) |
 | 9 | صور المتجر | `GOOGLE_PLAY`: أيقونة، صورة مميزة، 10 لقطات عربية و8 إنجليزية و8 فرنسية |
 | 10 | نصوص المتجر | `GOOGLE_PLAY/STORE_DESCRIPTION` بثلاث لغات |
-| 11 | الاختبارات | مجلد `TESTS` |
-| 12 | GitHub | طلبا دمج: التطبيق، و[الموقع](https://github.com/walid4mp/HsNejdhwWjdjHkdkSTjO/pull/2) |
+| 11 | الاختبارات | المحاكي 22 من 22، المتصفح 47، الموقع 79، التطبيق 37، الخادم 23. التفاصيل في `TESTS` |
+| 12 | GitHub | طلبا دمج مفتوحان: [التطبيق](https://github.com/walid4mp/WIRDAN-Qurana/pull/1) و[الموقع](https://github.com/walid4mp/HsNejdhwWjdjHkdkSTjO/pull/2) |
 | 13 | نشر الموقع | **لم يُنشر.** ينتظر موافقتك |
 | 14 | مشكلات باقية | أدناه |
 | 15 | خطواتك | أدناه |
@@ -28,6 +28,7 @@
 3. قاعدة البيانات المجانية تنتهي في 22 يناير 2027، ولا نسخ احتياطية لها.
 4. لم يُجرّب التطبيق على هاتف حقيقي.
 5. لم يراجع عالم المحتوى الديني.
+6. لم يُبنَ هذا الإصدار على iOS: لم يوفّر GitHub جهاز Mac في محاولتين. آخر بناء ناجح كان لنسخة أقدم.
 
 ## خطواتك
 1. وافق على دمج طلب الموقع.

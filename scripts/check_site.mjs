@@ -23,5 +23,5 @@ check(await said('حُذف حسابك') && await works(a) === 401, 'the right pa
 check(await works(b) === 200, 'the other account is untouched');
 const ref = await p.textContent('#del-out b'); await p.click('#del-s summary'); await p.fill('#del-ref', ref); await p.click('#del-r button'); check(await said('اكتمل', 'del-rout'), 'the request number shows it is completed');
 await browser.close();
-const token = (await (await call('POST', '/v1/auth/login', { email: b, password: pw })).json()).token; check((await call('DELETE', '/v1/me', { password: pw }, token)).ok, 'the second test account is removed');
+const token = (await (await call('POST', '/v1/auth/login', { email: b, password: pw })).json()).access; check((await call('DELETE', '/v1/me', { password: pw }, token)).ok, 'the second test account is removed');
 console.log(bad ? `${bad} failed` : 'All site checks passed'); process.exit(bad ? 1 : 0);

@@ -6,19 +6,19 @@
 
 | # | البند | الحالة |
 |---|---|---|
-| 1 | صفحة التطبيق | https://whsto.com/apps/wirdan/ جاهزة، تُنشر عند دمج طلب الموقع |
-| 2 | سياسة الخصوصية | https://whsto.com/apps/wirdan/privacy/ كذلك |
-| 3 | شروط الاستخدام | https://whsto.com/apps/wirdan/terms/ كذلك |
-| 4 | حذف الحساب | https://whsto.com/apps/wirdan/delete-account/ كذلك. الخادم الذي يخدم النموذج يعمل الآن |
-| 5 | الدعم | https://whsto.com/apps/wirdan/support/ كذلك |
-| 6 | الروابط داخل التطبيق | في الإعدادات وصفحة «حول التطبيق». صفحة السياسة تُظهر 404 في المتصفح حتى النشر |
+| 1 | صفحة التطبيق | https://whsto.com/apps/wirdan/ منشورة |
+| 2 | سياسة الخصوصية | https://whsto.com/apps/wirdan/privacy/ منشورة |
+| 3 | شروط الاستخدام | https://whsto.com/apps/wirdan/terms/ منشورة |
+| 4 | حذف الحساب | https://whsto.com/apps/wirdan/delete-account/ منشورة، وجُرّب النموذج مع الخادم الحي |
+| 5 | الدعم | https://whsto.com/apps/wirdan/support/ منشورة |
+| 6 | الروابط داخل التطبيق | في الإعدادات وصفحة «حول التطبيق». الصفحات التي تفتحها منشورة |
 | 7 | ملف AAB | `ANDROID/AAB/wirdan-qurana.aab`، 62 ميغابايت، موقّع بمفتاح الرفع |
 | 8 | نسخة التجربة | `ANDROID/APK_TEST/wirdan-qurana.apk`، و[صفحة التنزيل](https://github.com/walid4mp/WIRDAN-Qurana/releases/tag/preview-f618c09) |
 | 9 | صور المتجر | `GOOGLE_PLAY`: أيقونة، صورة مميزة، 10 لقطات عربية و8 إنجليزية و8 فرنسية |
 | 10 | نصوص المتجر | `GOOGLE_PLAY/STORE_DESCRIPTION` بثلاث لغات |
 | 11 | الاختبارات | المحاكي 22 من 22، المتصفح 47، الموقع 79، التطبيق 37، الخادم 23. التفاصيل في `TESTS` |
-| 12 | GitHub | طلبا دمج مفتوحان: [التطبيق](https://github.com/walid4mp/WIRDAN-Qurana/pull/1) و[الموقع](https://github.com/walid4mp/HsNejdhwWjdjHkdkSTjO/pull/2) |
-| 13 | نشر الموقع | **لم يُنشر.** ينتظر موافقتك |
+| 12 | GitHub | طلب [التطبيق](https://github.com/walid4mp/WIRDAN-Qurana/pull/1) مفتوح، ودُمج طلب [الموقع](https://github.com/walid4mp/HsNejdhwWjdjHkdkSTjO/pull/2) |
+| 13 | نشر الموقع | نُشر في 23 ديسمبر 2026 بموافقتك، وفُحص على العنوان الحي |
 | 14 | مشكلات باقية | أدناه |
 | 15 | خطواتك | أدناه |
 
@@ -31,7 +31,7 @@
 6. لم يُبنَ هذا الإصدار على iOS: لم يوفّر GitHub جهاز Mac في محاولتين. آخر بناء ناجح كان لنسخة أقدم.
 
 ## خطواتك
-1. وافق على دمج طلب الموقع.
+1. ادمج طلب التطبيق متى شئت، بعد قراءة ملاحظة Render فيه.
 2. احفظ ملف مفتاح الرفع وكلمة مروره في مكانين آمنين. لا تضعهما في GitHub.
 3. في Render أضف `ADMIN_EMAIL` و`ADMIN_PASSWORD` و`BREVO_API_KEY` و`MAIL_FROM`.
 4. رقِّ قاعدة البيانات قبل أي مستخدم حقيقي.

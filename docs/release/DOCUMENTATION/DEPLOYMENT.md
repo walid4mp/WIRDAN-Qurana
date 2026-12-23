@@ -3,9 +3,9 @@
 <div dir="rtl">
 
 ## الموقع
-الصفحات في الفرع `claude/admiring-hamilton-ms6wpe` من مستودع الموقع، وطلب الدمج: https://github.com/walid4mp/HsNejdhwWjdjHkdkSTjO/pull/2
+الصفحات منشورة منذ دمج https://github.com/walid4mp/HsNejdhwWjdjHkdkSTjO/pull/2
 
-**الدمج في `main` ينشرها على whsto.com.** بعده بدقائق افتح الروابط الخمسة وجرّب نموذج الحذف بحساب تجريبي. للتراجع: زر Revert في صفحة طلب الدمج.
+أي دمج في `main` يُنشر على whsto.com. بعده شغّل سير العمل Live server لفحص الصفحات ونموذج الحذف. للتراجع: زر Revert في صفحة طلب الدمج.
 
 لتعديل المحتوى: لوحة إدارة الموقع أو `seed/content.json`، ثم `node scripts/export-static.js`. نصا السياسة والشروط مصدرهما `apps/mobile/src/data/legal.json` في مستودع التطبيق، ويُنقلان بالأمر `node scripts/site_docs.mjs <مجلد الموقع>/seed/content.json`، فيبقى نص التطبيق والموقع واحداً.
 

@@ -28,7 +28,7 @@ export function plan(d: Pick<Data, 'settings' | 'alarms' | 'khatmas'>, now: Date
           const c = s.prayers[p]; if (!c.on || isNaN(+t[p])) continue;
           const friday = p === 'dhuhr' && weekday(key) === 5;
           const name = friday ? L('الجمعة', 'Joumou‘a', 'Jumu’ah') : translate(s.lang, ...PRAYER_NAMES[p]);
-          push({ id: `p-${key}-${p}`, at: t[p], title: L(`حان وقت صلاة ${name}`, `C’est l’heure de ${name}`, `It is time for ${name}`), body: L(`${s.location.name} – حيّ على الصلاة`, `${s.location.name} – venez à la prière`, `${s.location.name} – come to prayer`), sound: c.sound, exact: true, url: '/adhan' });
+          push({ id: `p-${key}-${p}`, at: t[p], title: L(`حان وقت صلاة ${name}`, `C’est l’heure de ${name}`, `It is time for ${name}`), body: L(`${s.location.name} – حيّ على الصلاة`, `${s.location.name} – venez à la prière`, `${s.location.name} – come to prayer`), sound: c.sound, exact: true, url: '/adhan?auto=1' });
           if (c.pre > 0) push({ id: `q-${key}-${p}`, at: new Date(+t[p] - c.pre * 6e4), title: L(`${name} بعد ${c.pre} دقيقة`, `${name} dans ${c.pre} min`, `${name} in ${c.pre} min`), body: L('تهيأ للصلاة', 'Préparez-vous à la prière', 'Prepare for prayer'), sound: 'chime', exact: false, url: '/prayer' });
         }
         if (s.adhkarMorning) push({ id: `am-${key}`, at: new Date(+t.sunrise - 20 * 6e4), title: L('أذكار الصباح', 'Adhkar du matin', 'Morning adhkar'), body: L('ابدأ يومك بذكر الله', 'Commencez la journée par le rappel d’Allah', 'Begin your day with the remembrance of Allah'), sound: 'chime', exact: false, url: '/adhkar/morning' });

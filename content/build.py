@@ -149,6 +149,13 @@ for x in DAILY:
     if not t or len(t)>330: print('  skip',x,len(t)); continue
     hd.append({'id':x,'book':'bukhari' if c=='1' else 'muslim','n':re.sub('[ a-z]','',n),'ar':t,'en':e})
 out('hadith.json',hd); print('daily hadith:',len(hd))
+# ---------- Ramadan hadith (text taken from the database, never typed) ----------
+RAM=[('qadr',2017,'تحروا','رمضان'),('lastten',2024,'كان النبي','اهله'),('itikaf',2026,'كان يعتكف','توفاه الله'),('fitr',1503,'فرض رسول الله','الصلاه#last'),('qiyam',37,'من قام','ذنبه'),('qadrprayer',1901,'من قام ليله القدر','ذنبه'),('suhoor',1923,'تسحروا','بركه'),('iftar',1957,'لا يزال','الفطر')]
+rm={}
+for k,n,a,b in RAM:
+    r=rows(1,n); e=H.execute('select c4 from hadith_en_content where c0=?',(r[0][0],)).fetchone()
+    rm[k]={'n':str(n),'ar':cl(cut(cl(r[0][2]),a,b)),'en':re.sub(r'\s+',' ',e[0]).strip()}
+out('ramadan.json',rm); print('ramadan hadith:',len(rm))
 # ---------- Quiz ----------
 qz=[];BOOK={'b':1,'m':2}
 def en_ref(r):

@@ -1,5 +1,5 @@
 import { api, ApiError, saveSession, useSession } from './api';
-import { pickData, useStore, type Data } from './store';
+import { pickData, sanitizeData, useStore, type Data } from './store';
 
 type NumMap = Record<string, number>;
 const maxMap = (a: NumMap = {}, b: NumMap = {}) => { const o = { ...a }; for (const k in b) o[k] = Math.max(o[k] ?? 0, b[k]); return o; };
@@ -34,7 +34,8 @@ export function syncNow(): Promise<void> {
       for (let i = 0; i < 3; i++) {
         const { version, dirty } = useSession.getState();
         const remote = await api('GET', '/sync');
-        if (remote.data && remote.version !== version) adopt(dirty ? mergeData(pickData(useStore.getState()), remote.data) : remote.data);
+        const theirs = remote.data ? sanitizeData(remote.data) : null;
+        if (theirs && remote.version !== version) adopt(dirty ? mergeData(pickData(useStore.getState()), theirs) : theirs);
         else if (!dirty) { await saveSession({ lastSync: new Date().toISOString() }); return; }
         if (remote.data && remote.version !== version && !dirty) { await saveSession({ version: remote.version, lastSync: new Date().toISOString() }); return; }
         useSession.setState({ dirty: false });

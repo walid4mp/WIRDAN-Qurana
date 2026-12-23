@@ -1,0 +1,282 @@
+{
+ "privacy": {
+  "title": [
+   "سياسة الخصوصية",
+   "Politique de confidentialité",
+   "Privacy policy"
+  ],
+  "updated": "2026-12-23",
+  "sections": [
+   {
+    "h": [
+     "الخلاصة",
+     "En bref",
+     "In short"
+    ],
+    "p": [
+     "يعمل التطبيق كاملاً دون حساب، وتُحفظ بياناتك على جهازك. لا نبيع بياناتك، ولا توجد إعلانات مفعّلة افتراضياً، ولا أدوات تتبّع إعلاني في هذه النسخة.",
+     "L’application fonctionne sans compte et vos données restent sur votre appareil. Nous ne vendons aucune donnée ; aucune publicité n’est active par défaut et cette version ne contient aucun traceur publicitaire.",
+     "The app works fully without an account and your data stays on your device. We do not sell your data; no ads are active by default and this version contains no advertising trackers."
+    ]
+   },
+   {
+    "h": [
+     "الموقع",
+     "Localisation",
+     "Location"
+    ],
+    "p": [
+     "يُستعمل موقعك، بإذنك فقط وأثناء فتح التطبيق، لحساب المواقيت والقبلة على جهازك. عند عرض الطقس يُرسل موقع تقريبي (بدقة نحو كيلومتر) إلى Open-Meteo. وعند البحث عن مدينة يُرسل نص البحث إلى الخدمة نفسها. يمكنك اختيار مدينة يدوياً دون منح الإذن.",
+     "Avec votre accord et application ouverte, la position sert à calculer sur l’appareil les horaires et la Qibla. La météo envoie une position approximative (environ 1 km) à Open-Meteo, et la recherche de ville lui envoie le texte saisi. Vous pouvez choisir une ville à la main sans donner l’autorisation.",
+     "With your permission and only while the app is open, your location is used on the device to calculate prayer times and Qibla. Weather sends an approximate position (about 1 km) to Open-Meteo, and city search sends the text you type to the same service. You can pick a city by hand without granting permission."
+    ]
+   },
+   {
+    "h": [
+     "ما يُحفظ على جهازك",
+     "Données sur l’appareil",
+     "What stays on your device"
+    ],
+    "p": [
+     "الإعدادات، والعلامات، والختمات، وعدّاد الأذكار، وسجل الصلاة والصيام، والنقاط، والمنبهات، والتلاوات المحمّلة. يمكنك مسحها من الإعدادات أو بحذف التطبيق.",
+     "Réglages, signets, khatmas, compteurs d’adhkar, suivi des prières et du jeûne, points, alarmes et récitations téléchargées. Vous pouvez tout effacer dans les réglages ou en supprimant l’application.",
+     "Settings, bookmarks, khatmas, adhkar counters, prayer and fasting logs, points, alarms and downloaded recitations. You can clear them in settings or by removing the app."
+    ]
+   },
+   {
+    "h": [
+     "الحساب الاختياري",
+     "Compte facultatif",
+     "Optional account"
+    ],
+    "p": [
+     "إذا أنشأت حساباً نحفظ اسمك وبريدك وكلمة مرور مشفّرة باتجاه واحد، ونسخة من بياناتك لمزامنتها، بما فيها سجل العبادات الذي تدوّنه، ونتائج المسابقات. لا يظهر اسمك في الترتيب إلا إذا فعّلت ذلك. الاتصال بالخادم مشفّر.",
+     "Si vous créez un compte, nous conservons votre nom, votre e-mail, une empreinte à sens unique du mot de passe, une copie de vos données à synchroniser (dont le suivi des adorations que vous notez) et vos résultats de quiz. Votre nom n’apparaît au classement que si vous l’activez. Les échanges sont chiffrés.",
+     "If you create an account we keep your name, email, a one-way hash of your password, a copy of your data for syncing (including the worship log you record) and your quiz results. Your name appears on the leaderboard only if you turn that on. Connections are encrypted."
+    ]
+   },
+   {
+    "h": [
+     "إحصاءات الاستخدام والأخطاء",
+     "Statistiques et erreurs",
+     "Usage and errors"
+    ],
+    "p": [
+     "عند ربط التطبيق بالخادم نرسل أعداداً مجمّعة لفتح الشاشات دون أي معرّف، وتقارير أعطال تقنية (رسالة الخطأ وموضعه). تُحذف تقارير الأخطاء بعد 90 يوماً.",
+     "Lorsque l’application est reliée au serveur, elle envoie des compteurs d’écrans sans identifiant et des rapports d’erreurs techniques, supprimés après 90 jours.",
+     "When connected to the server the app sends screen counters with no identifier, and technical error reports (message and location in the code), which are deleted after 90 days."
+    ]
+   },
+   {
+    "h": [
+     "خدمات خارجية",
+     "Services tiers",
+     "Third-party services"
+    ],
+    "p": [
+     "Open-Meteo للطقس والبحث عن المدن، وEveryAyah للتلاوات، وAlAdhan لتسجيلات الأذان، وHisnMuslim لأصوات الأذكار. تصل إلى هذه الخدمات طلبات التحميل وعنوان الإنترنت الخاص بك كأي موقع.",
+     "Open-Meteo (météo et villes), EveryAyah (récitations), AlAdhan (adhan) et HisnMuslim (audio des adhkar). Comme tout site, ils reçoivent la requête et votre adresse IP.",
+     "Open-Meteo (weather and city search), EveryAyah (recitations), AlAdhan (adhan recordings) and HisnMuslim (adhkar audio). Like any website they receive the request and your IP address."
+    ]
+   },
+   {
+    "h": [
+     "الإعلانات",
+     "Publicité",
+     "Advertising"
+    ],
+    "p": [
+     "الإعلانات معطّلة. إن فُعّلت مستقبلاً فستُحدّث هذه السياسة وتُطلب موافقتك أولاً، ولن تظهر في المصحف أو التلاوة أو الأذكار أو الصلاة.",
+     "La publicité est désactivée. Si elle devait être activée, cette politique serait mise à jour et votre accord demandé ; jamais dans le Mushaf, la récitation, les adhkar ou la prière.",
+     "Ads are turned off. If they are ever enabled this policy will be updated and your consent asked first; they will never appear in the mushaf, recitation, adhkar or prayer screens."
+    ]
+   },
+   {
+    "h": [
+     "حقوقك وحذف بياناتك",
+     "Vos droits et la suppression",
+     "Your rights and deletion"
+    ],
+    "p": [
+     "من شاشة الحساب يمكنك تصحيح اسمك أو حذف حسابك وكل بيانات الخادم فوراً. ومن الإعدادات يمكنك تصدير نسخة من بياناتك.",
+     "Dans Compte vous pouvez corriger votre nom ou supprimer immédiatement le compte et toutes les données du serveur. Dans Réglages vous pouvez exporter vos données.",
+     "In Account you can correct your name or delete your account and all server data immediately. In Settings you can export a copy of your data."
+    ]
+   },
+   {
+    "h": [
+     "الأطفال",
+     "Enfants",
+     "Children"
+    ],
+    "p": [
+     "التطبيق مناسب للعائلة ولا يتطلب بيانات شخصية. ينبغي أن ينشئ الوالدان الحساب للطفل عند الحاجة.",
+     "L’application convient à la famille et n’exige aucune donnée personnelle. Un parent doit créer le compte d’un enfant si nécessaire.",
+     "The app is suitable for families and requires no personal data. A parent should create the account for a child if one is needed."
+    ]
+   }
+  ]
+ },
+ "terms": {
+  "title": [
+   "شروط الاستخدام",
+   "Conditions d’utilisation",
+   "Terms of use"
+  ],
+  "sections": [
+   {
+    "h": [
+     "الخدمة",
+     "Le service",
+     "The service"
+    ],
+    "p": [
+     "وِردان تطبيق مجاني يساعدك على تنظيم عبادتك وتعلّمك. استعمله لأغراض شخصية ومشروعة.",
+     "Wirdan est une application gratuite qui aide à organiser l’adoration et l’apprentissage, pour un usage personnel et licite.",
+     "Wirdan is a free app that helps you organise your worship and learning. Use it for personal, lawful purposes."
+    ]
+   },
+   {
+    "h": [
+     "مواقيت الصلاة",
+     "Horaires de prière",
+     "Prayer times"
+    ],
+    "p": [
+     "المواقيت والقبلة وتواريخ رمضان حسابات فلكية وقد تختلف عن الجهة الرسمية في بلدك. عند الاختلاف اعتمد مسجدك أو الجهة الرسمية.",
+     "Horaires, Qibla et dates de Ramadan sont calculés et peuvent différer de l’autorité locale, qui fait foi.",
+     "Prayer times, Qibla and Ramadan dates are calculated and may differ from your local authority. When they differ, follow your mosque or the official body."
+    ]
+   },
+   {
+    "h": [
+     "المحتوى الديني",
+     "Contenu religieux",
+     "Religious content"
+    ],
+    "p": [
+     "ننقل النصوص من مصادر مذكورة في صفحة المصادر، ولا نقدّم فتاوى. لأسئلتك الخاصة ارجع إلى أهل العلم. إن وجدت خطأ فأبلغنا لنصححه.",
+     "Les textes proviennent des sources indiquées ; l’application ne donne pas de fatwa. Consultez un savant pour vos questions et signalez-nous toute erreur.",
+     "Texts come from the sources listed on the sources page; the app does not issue fatwas. Ask a scholar about your own situation, and tell us if you find a mistake."
+    ]
+   },
+   {
+    "h": [
+     "النقاط",
+     "Les points",
+     "Points"
+    ],
+    "p": [
+     "النقاط والمستويات وسيلة تشجيع وتنظيم فقط، ولا تعبّر عن أجر أو منزلة دينية.",
+     "Points et niveaux servent uniquement à motiver ; ils ne représentent ni récompense ni rang religieux.",
+     "Points and levels are only for motivation and organisation. They do not represent reward or religious standing."
+    ]
+   },
+   {
+    "h": [
+     "الحسابات",
+     "Comptes",
+     "Accounts"
+    ],
+    "p": [
+     "حافظ على سرية كلمة مرورك، ولا تستعمل اسماً مسيئاً. يجوز إيقاف الحسابات التي تسيء للخدمة أو للآخرين.",
+     "Gardez votre mot de passe secret et n’utilisez pas de nom offensant. Les comptes abusifs peuvent être suspendus.",
+     "Keep your password private and do not use an offensive name. Accounts that abuse the service or others may be suspended."
+    ]
+   },
+   {
+    "h": [
+     "حدود المسؤولية",
+     "Responsabilité",
+     "Liability"
+    ],
+    "p": [
+     "يُقدَّم التطبيق كما هو. قد تتأخر التنبيهات بسبب إعدادات الجهاز أو توفير البطارية، فلا تعتمد عليها وحدها.",
+     "L’application est fournie en l’état. Les alertes peuvent être retardées par les réglages de l’appareil ; ne comptez pas uniquement sur elles.",
+     "The app is provided as is. Alerts can be delayed by device settings or battery saving, so do not rely on them alone."
+    ]
+   }
+  ]
+ },
+ "sources": {
+  "title": [
+   "المصادر والمراجع",
+   "Sources et références",
+   "Sources and references"
+  ],
+  "sections": [
+   {
+    "h": [
+     "نص القرآن",
+     "Texte du Coran",
+     "Quran text"
+    ],
+    "p": [
+     "نص المصحف برواية حفص عن عاصم بالرسم العثماني، من موسوعة القرآن الكريم QuranEnc عبر حزمة quran-json، وقورن آلياً بنص مشروع «تنزيل»: 6236 آية متطابقة الحروف. الخط: Amiri Quran.",
+     "Texte outhmani, lecture de Hafs, issu de QuranEnc (paquet quran-json) et comparé automatiquement au texte Tanzil : 6236 versets aux lettres identiques. Police : Amiri Quran.",
+     "Uthmani text, Hafs reading, from QuranEnc (quran-json package), automatically compared with the Tanzil text: 6236 verses with identical letters. Font: Amiri Quran."
+    ]
+   },
+   {
+    "h": [
+     "التفسير والترجمة",
+     "Tafsir et traductions",
+     "Tafsir and translations"
+    ],
+    "p": [
+     "التفسير الميسر (مجمع الملك فهد)، والترجمة الفرنسية لمحمد حميد الله، والإنجليزية لصحيح إنترناشيونال. لا يوجد أي نص تفسير أو آية مولّد آلياً.",
+     "At-Tafsir al-Muyassar (Complexe du Roi Fahd), traduction française de Muhammad Hamidullah, anglaise de Saheeh International. Aucun verset ni tafsir n’est généré par une machine.",
+     "Al-Tafsir al-Muyassar (King Fahd Complex), French by Muhammad Hamidullah, English by Saheeh International. No verse or tafsir text is machine generated."
+    ]
+   },
+   {
+    "h": [
+     "الأذكار والأحاديث",
+     "Adhkar et hadiths",
+     "Adhkar and hadith"
+    ],
+    "p": [
+     "حصن المسلم للقحطاني، وقاعدة أذكار الصباح والمساء من Seen Arabic، والصحيحان. يظهر التخريج والدرجة مع كل ذكر. لا تتوفر ترجمة فرنسية موثقة للأذكار، فتظهر الإنجليزية.",
+     "Hisn al-Muslim (al-Qahtani), base Seen Arabic pour le matin et le soir, et les deux Sahih. La référence et le degré accompagnent chaque dhikr. Faute de traduction française vérifiée des adhkar, l’anglais est affiché.",
+     "Hisn al-Muslim (al-Qahtani), the Seen Arabic morning and evening set, and the two Sahihs. Each dhikr shows its reference and grade."
+    ]
+   },
+   {
+    "h": [
+     "المسابقات",
+     "Quiz",
+     "Quiz"
+    ],
+    "p": [
+     "كُتبت الأسئلة لهذا التطبيق، ومع كل سؤال شرح ومصدر. رُوجعت الآيات وأرقام أحاديث الصحيحين آلياً، أما أسئلة السيرة والفقه والتاريخ فتعتمد مراجع عامة ولم تراجعها هيئة علمية بعد.",
+     "Questions rédigées pour l’application, avec explication et source. Versets et numéros des deux Sahih sont vérifiés automatiquement ; sira, fiqh et histoire reposent sur des ouvrages généraux et n’ont pas encore été relus par un comité de savants.",
+     "Questions were written for this app, each with an explanation and source. Verses and hadith numbers from the two Sahihs are checked automatically; seerah, fiqh and history questions rely on general references and have not yet been reviewed by a scholarly body."
+    ]
+   },
+   {
+    "h": [
+     "المواقيت والتقويم",
+     "Horaires et calendrier",
+     "Times and calendar"
+    ],
+    "p": [
+     "مكتبة Adhan للحساب الفلكي، وتقويم أم القرى للتاريخ الهجري.",
+     "Bibliothèque Adhan pour les calculs, calendrier d’Oum al-Qoura pour la date hégirienne.",
+     "The Adhan library for calculations and the Umm al-Qura calendar for Hijri dates."
+    ]
+   },
+   {
+    "h": [
+     "الصوت والطقس",
+     "Audio et météo",
+     "Audio and weather"
+    ],
+    "p": [
+     "التلاوات من EveryAyah.com، والأذان من AlAdhan، وأصوات الأذكار من HisnMuslim.com، والطقس من Open-Meteo.com برخصة CC BY 4.0. نغمات التنبيه من إنتاج التطبيق.",
+     "Récitations EveryAyah.com, adhan AlAdhan, audio des adhkar HisnMuslim.com, météo Open-Meteo.com (CC BY 4.0). Les sonneries ont été créées pour l’application.",
+     "Recitations from EveryAyah.com, adhan from AlAdhan, adhkar audio from HisnMuslim.com, weather from Open-Meteo.com (CC BY 4.0). Alert tones were made for this app."
+    ]
+   }
+  ]
+ }
+}

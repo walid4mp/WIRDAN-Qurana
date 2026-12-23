@@ -35,3 +35,5 @@ export const cancelDownload = (r: Reciter, n: number) => cancelled.add(`${r.id}:
 export function deleteSurah(r: Reciter, n: number) { for (let a = 1; a <= SURAHS[n - 1].count; a++) { const f = new File(dir(r.id), ayahFile(n, a)); if (f.exists) f.delete(); } }
 export function downloadedBytes() { if (!canDownload) return 0; const d = new Directory(Paths.document, 'recitations'); return d.exists ? d.size ?? 0 : 0; }
 export function deleteAll() { const d = new Directory(Paths.document, 'recitations'); if (d.exists) d.delete(); }
+/** Keeps one adhan on the device so that it also plays without a connection. */
+export function cachedFile(url: string, name: string) { if (!canDownload) return url; const f = new File(Paths.document, `adhan-${name}.mp3`); if (f.exists) return f.uri; const tmp = new File(Paths.cache, `adhan-${name}.part`); if (tmp.exists) tmp.delete(); File.downloadFileAsync(url, tmp).then(() => tmp.move(f)).catch(() => {}); return url; }

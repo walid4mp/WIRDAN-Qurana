@@ -12,7 +12,7 @@ export interface Settings extends PrayerSettings {
   lang: Lang; theme: 'system' | 'light' | 'dark'; easternDigits: boolean; h12: boolean;
   location: Loc | null; notifications: boolean; prayers: Record<Salah, PrayerNotif>;
   adhkarMorning: boolean; adhkarEvening: boolean; wird: boolean; wirdTime: string; motivation: boolean; ramadanAlerts: boolean;
-  reciter: string; rate: number; quranFont: number; showTranslation: boolean; translation: 'fr' | 'en'; showTranslit: boolean;
+  adhan: string; adhanAuto: boolean; reciter: string; rate: number; quranFont: number; readerMode: 'page' | 'verses'; readerNight: boolean; showTranslation: boolean; translation: 'fr' | 'en'; showTranslit: boolean;
   personalizedAds: boolean | null; haptics: boolean; fitrValue: string; fitrCurrency: string;
 }
 export type AlarmType = 'fajr' | 'suhoor' | 'adhkar' | 'quran' | 'custom';
@@ -48,7 +48,7 @@ export const initialData = (): Data => ({
     method: 'MuslimWorldLeague' as MethodId, madhab: 'shafi', highLat: 'auto', adjust: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 }, hijriAdj: 0, customFajr: 18, customIsha: 17,
     notifications: false, prayers: { fajr: pn(), dhuhr: pn(), asr: pn(), maghrib: pn(), isha: pn() },
     adhkarMorning: true, adhkarEvening: true, wird: true, wirdTime: '20:00', motivation: false, ramadanAlerts: true,
-    reciter: 'Alafasy_128kbps', rate: 1, quranFont: 28, showTranslation: false, translation: lc === 'en' ? 'en' : 'fr', showTranslit: true,
+    adhan: 'a1', adhanAuto: true, reciter: 'Alafasy_128kbps', rate: 1, quranFont: 28, readerMode: 'page', readerNight: false, showTranslation: false, translation: lc === 'en' ? 'en' : 'fr', showTranslit: true,
     personalizedAds: null, haptics: true, fitrValue: '', fitrCurrency: '',
   },
   onboarded: false, alarms: DEFAULT_ALARMS, lastRead: null, bookmarks: [], khatmas: [], adhkar: {}, adhkarFav: [], prayerLog: {}, fasting: {}, taraweeh: {},
@@ -154,3 +154,15 @@ export function streak(log: Record<string, number>, today: string) {
 }
 /** Level n starts at 50·(n-1)² XP. */
 export const levelOf = (xp: number) => { const level = Math.floor(Math.sqrt(xp / 50)) + 1; const a = 50 * (level - 1) ** 2, b = 50 * level ** 2; return { level, into: xp - a, need: b - a }; };
+/** Accepts only known keys of the right shape, so a damaged backup can never corrupt the app. */
+export function sanitizeData(x: unknown): Data | null {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+  const base = initialData(); const src = x as Record<string, unknown>; const out = { ...base } as Record<string, unknown>; const kind = (v: unknown) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v); let hits = 0;
+  for (const k of Object.keys(base) as (keyof Data)[]) {
+    const v = src[k]; if (v === undefined) continue; const b = base[k];
+    if (kind(v) !== kind(b) && !(b === null && kind(v) === 'object')) continue;
+    hits++;
+    if (k === 'settings' || k === 'quiz' || k === 'goals') { const o = { ...(b as object) } as Record<string, unknown>; for (const j of Object.keys(o)) { const w = (v as Record<string, unknown>)[j]; if (w !== undefined && (kind(w) === kind(o[j]) || kind(o[j]) === 'null')) o[j] = w; } out[k] = o; } else out[k] = v;
+  }
+  return hits >= 3 ? (out as unknown as Data) : null;
+}

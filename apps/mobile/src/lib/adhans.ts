@@ -1,0 +1,2 @@
+/** Full adhan recordings are streamed (then cached), never bundled: we hold no licence to redistribute them. */
+export const ADHANS = [{ id: 'a1', n: ['أذان 1', 'Adhan 1', 'Adhan 1'], url: 'https://cdn.aladhan.com/audio/adhans/a1.mp3' }, { id: 'a4', n: ['أذان 2', 'Adhan 2', 'Adhan 2'], url: 'https://cdn.aladhan.com/audio/adhans/a4.mp3' }, { id: 'a7', n: ['أذان 3', 'Adhan 3', 'Adhan 3'], url: 'https://cdn.aladhan.com/audio/adhans/a7.mp3' }, { id: 'a9', n: ['أذان 4', 'Adhan 4', 'Adhan 4'], url: 'https://cdn.aladhan.com/audio/adhans/a9.mp3' }] as const;

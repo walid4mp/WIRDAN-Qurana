@@ -1,5 +1,6 @@
 name: Publish tested APK
 # Publishes, for testing, the APK that last passed the emulator check. Nothing is published if the app's source has changed since it was built.
+# GitHub starts it by itself after an emulator check only once this file is on the default branch.
 on:
   workflow_run: { workflows: ['Emulator check'], types: [completed] }
   push: { paths: ['.github/workflows/publish.yml'] }
@@ -20,7 +21,7 @@ jobs:
           for id in $(gh api "$API/workflows/emulator.yml/runs?branch=$BRANCH&per_page=20" --jq '.workflow_runs[].id'); do
             job=$(gh api "$API/runs/$id/jobs" --jq '.jobs[]|select(any(.steps[]; (.name|contains("android-emulator-runner")) and (.name|startswith("Post")|not) and .conclusion=="success"))|.id')
             [ -n "$job" ] || continue
-            gh api "$API/jobs/$job/logs" > log.txt
+            gh api --allow-escape-sequences "$API/jobs/$job/logs" > log.txt
             grep -q "All emulator checks passed" log.txt || continue
             build=$(grep -oE "APK from run [0-9]+" log.txt | grep -oE "[0-9]+$" | head -1)
             gh run download "$build" -n android -D out

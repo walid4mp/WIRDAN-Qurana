@@ -1,0 +1,43 @@
+name: iOS
+# Proves that the iOS project compiles. A store build needs an Apple Developer account: see docs/PUBLISHING.md.
+on:
+  push:
+    paths: ['apps/mobile/app.json', 'apps/mobile/package-lock.json', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: "ios-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
+      - run: npm ci
+        working-directory: apps/mobile
+      - run: npx expo prebuild --platform ios --no-install && cd ios && pod install
+        working-directory: apps/mobile
+        env: { CI: '1' }
+      - name: Build for the simulator
+        env: { EXPO_PUBLIC_API_URL: "${{ vars.EXPO_PUBLIC_API_URL || 'https://wirdan-api-ba2g.onrender.com' }}" }
+        working-directory: apps/mobile/ios
+        run: |
+          xcodebuild -version; WS=$(ls -d *.xcworkspace); SCHEME="${WS%.xcworkspace}"
+          set -o pipefail; xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS=arm64 | tee xcode.log | grep -E "error:|warning: unre|BUILD" || (grep -B2 -A8 "error:" xcode.log | tail -80; exit 1)
+          cp -R build/Build/Products/Release-iphonesimulator/*.app "$RUNNER_TEMP/WIRDAN.app"
+      - name: Launch in the simulator
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'iPhone' in x['name']][-1])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null; xcrun simctl install "$ID" "$RUNNER_TEMP/WIRDAN.app"; mkdir shots; xcrun simctl launch "$ID" com.wirdan.qurana -AppleLanguages "(ar)" -AppleLocale ar_DZ; sleep 25; xcrun simctl io "$ID" screenshot shots/ios-first-launch.png
+          xcrun simctl spawn "$ID" launchctl list | grep com.wirdan.qurana
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios-screens, path: shots }
+      - name: Publish the screenshots
+        if: always() && github.event_name != 'pull_request'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          ls shots/*.png || exit 0
+          gh release view test-screens >/dev/null 2>&1 || gh release create test-screens --prerelease --target "$GITHUB_SHA" --title "Test screenshots" --notes "Screenshots taken by the automated emulator and simulator runs. Not an app release."
+          gh release upload test-screens shots/*.png --clobber

@@ -1,0 +1,18 @@
+import { useState } from 'react';
+import { useI18n } from '../lib/i18n';
+import { METHODS, PRAYER_NAMES, PRAYERS, type MethodId } from '../lib/prayer';
+import { useStore } from '../lib/store';
+import { useDay, useFmt } from '../ui/hooks';
+import { Chips, Group, Note, Row, Screen, Sheet, Stepper, T } from '../ui/kit';
+import { View } from 'react-native';
+export default function PrayerSettings() {
+  const { L, P, N } = useI18n(); const s = useStore((x) => x.settings); const set = useStore((x) => x.setSettings); const [open, setOpen] = useState(false); const f = useFmt(); const day = useDay(); const ids = Object.keys(METHODS) as MethodId[];
+  return <Screen title={L('إعدادات المواقيت', 'Réglages des horaires', 'Prayer time settings')}><Group><Row last icon="calculator-variant-outline" title={P(METHODS[s.method].n)} sub={s.method === 'Custom' ? N(`${s.customFajr}° / ${s.customIsha}°`) : N(METHODS[s.method].a)} onPress={() => setOpen(true)} /></Group>
+    {s.method === 'Custom' ? <Group><Row title={L('زاوية الفجر', 'Angle du Fajr', 'Fajr angle')} right={<Stepper label={L('زاوية الفجر', 'Angle du Fajr', 'Fajr angle')} value={s.customFajr} min={10} max={21} step={0.5} fmt={(n) => N(`${n}°`)} onChange={(customFajr) => set({ customFajr })} />} /><Row last title={L('زاوية العشاء', 'Angle de l’Icha', 'Isha angle')} right={<Stepper label={L('زاوية العشاء', 'Angle de l’Icha', 'Isha angle')} value={s.customIsha} min={10} max={21} step={0.5} fmt={(n) => N(`${n}°`)} onChange={(customIsha) => set({ customIsha })} />} /></Group> : null}
+    <View style={{ gap: 8 }}><T v="h2">{L('وقت العصر', 'Heure de l’Asr', 'Asr time')}</T><Chips wrap value={s.madhab} onChange={(madhab) => set({ madhab })} items={[{ k: 'shafi', t: L('المالكي والشافعي والحنبلي', 'Malikite, chaféite, hanbalite', 'Maliki, Shafi‘i, Hanbali') }, { k: 'hanafi', t: L('الحنفي', 'Hanafite', 'Hanafi') }]} /></View>
+    <View style={{ gap: 8 }}><T v="h2">{L('خطوط العرض العليا', 'Hautes latitudes', 'High latitudes')}</T><Chips wrap value={s.highLat} onChange={(highLat) => set({ highLat })} items={[{ k: 'auto', t: L('تلقائي', 'Automatique', 'Automatic') }, { k: 'middle', t: L('منتصف الليل', 'Milieu de la nuit', 'Middle of night') }, { k: 'seventh', t: L('سبع الليل', 'Septième de la nuit', 'Seventh of night') }, { k: 'angle', t: L('حسب الزاوية', 'Selon l’angle', 'Angle based') }]} /></View>
+    <Group title={L('تعديل يدوي بالدقائق', 'Ajustement manuel (minutes)', 'Manual adjustment (minutes)')}>{PRAYERS.map((p, i) => <Row key={p} title={P(PRAYER_NAMES[p])} last={i === 5} right={<Stepper label={P(PRAYER_NAMES[p])} value={s.adjust[p]} onChange={(n) => set({ adjust: { ...s.adjust, [p]: n } })} />} />)}</Group>
+    <Group title={L('التاريخ الهجري', 'Date hégirienne', 'Hijri date')}><Row last title={f.hijri(day)} sub={L('عدّله حسب رؤية الهلال في بلدك', 'À ajuster selon l’observation dans votre pays', 'Adjust to your country’s moon sighting')} right={<Stepper label={L('تعديل الهجري', 'Ajuster la date', 'Hijri adjustment')} value={s.hijriAdj} min={-2} max={2} onChange={(hijriAdj) => set({ hijriAdj })} />} /></Group>
+    <Note>{L('يراعي الحساب المنطقة الزمنية لمدينتك والتوقيت الصيفي تلقائياً.', 'Le fuseau horaire et l’heure d’été sont pris en compte automatiquement.', 'Your city’s time zone and daylight saving are handled automatically.')}</Note>
+    <Sheet open={open} onClose={() => setOpen(false)} title={L('طريقة الحساب', 'Méthode de calcul', 'Calculation method')}><Group>{ids.map((k, i) => <Row key={k} title={P(METHODS[k].n)} sub={N(METHODS[k].a)} on={s.method === k} last={i === ids.length - 1} onPress={() => { set({ method: k }); setOpen(false); }} />)}</Group></Sheet></Screen>;
+}

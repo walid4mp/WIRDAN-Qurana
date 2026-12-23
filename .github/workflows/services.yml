@@ -1,0 +1,17 @@
+name: External services
+# The app depends on third-party audio, weather and city search: a weekly check shows when one of them changes.
+on:
+  push: { paths: ['apps/mobile/live/**', 'apps/mobile/src/lib/reciters.ts', 'apps/mobile/src/lib/adhans.ts', 'apps/mobile/src/lib/prayer.ts', '.github/workflows/services.yml'] }
+  schedule: [{ cron: '17 5 * * 1' }]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
+      - run: npm ci
+      - run: npm run test:live

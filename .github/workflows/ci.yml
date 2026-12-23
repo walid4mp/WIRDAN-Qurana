@@ -1,0 +1,75 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx expo-doctor
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: wirdan, POSTGRES_PASSWORD: wirdan, POSTGRES_DB: wirdan_test }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    defaults: { run: { working-directory: apps/api } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/api/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: wirdan, POSTGRES_PASSWORD: wirdan, POSTGRES_DB: wirdan_e2e_test }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: for d in apps/mobile apps/api apps/admin e2e; do (cd $d && npm ci) || exit 1; done
+      - run: npm run typecheck
+        working-directory: apps/admin
+      - run: npm run build
+        working-directory: e2e
+      - run: npm test
+        working-directory: e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: e2e-results, path: e2e/test-results }
+  image:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: wirdan, POSTGRES_PASSWORD: wirdan, POSTGRES_DB: wirdan }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t wirdan .
+      - name: Start it and open the main addresses
+        run: |
+          docker run -d --name wirdan --network host -e DATABASE_URL=postgres://wirdan:wirdan@localhost:5432/wirdan -e JWT_SECRET="$(openssl rand -hex 32)" wirdan
+          sleep 6
+          for u in health admin/ v1/content privacy?lang=ar terms?lang=en sources?lang=fr account-deletion; do curl -sf -o /dev/null -w "$u %{http_code}\n" "http://localhost:8080/$u" || { docker logs wirdan; exit 1; }; done

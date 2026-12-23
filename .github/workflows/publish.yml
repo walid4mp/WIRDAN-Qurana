@@ -36,4 +36,4 @@ jobs:
           KEY=$(echo "$CERT" | grep -q "Android Debug" && echo "Signed with the public debug key: for testing only, not for stores. Uninstall it before installing a store version." || echo "Signed with the release key.")
           TAG="preview-${BUILT::7}"
           if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG is already published"; exit 0; fi
-          gh release create "$TAG" out/wirdan-qurana.apk out/wirdan-qurana.aab out/SHA256SUMS.txt --prerelease --target "$(git rev-parse HEAD)" --title "WIRDAN | Qurana $TAG" --notes "Android test build of ${BUILT::7}. This exact file passed the emulator check (run $RUN). $KEY"
+          gh release create "$TAG" out/wirdan-qurana.apk out/wirdan-qurana.aab out/SHA256SUMS.txt --prerelease --target "$(git rev-parse HEAD)" --title "WIRDAN | Qurana $TAG" --notes "Android test build of ${BUILT::7}. This exact file passed every emulator check, among them making and deleting an account on the live server ([run $RUN]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN)). $KEY"

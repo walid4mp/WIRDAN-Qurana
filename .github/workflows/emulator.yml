@@ -1,5 +1,6 @@
 name: Emulator check
 # Repeats the emulator check on the newest APK already built on this branch, without the long build.
+# If everything passes and the app's source has not changed since that build, the same APK is published for testing.
 on:
   push: { paths: ['scripts/android_smoke.py', '.github/workflows/emulator.yml'] }
   workflow_dispatch:
@@ -11,11 +12,14 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - name: Find the newest APK
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android.yml/runs?branch=$GITHUB_REF_NAME&per_page=20" --jq '.workflow_runs[].id'); do
-            if gh run download "$id" -n android -D out 2>/dev/null; then echo "APK from run $id"; exit 0; fi
+            if gh run download "$id" -n android -D out 2>/dev/null; then
+              echo "APK from run $id"; echo "BUILT=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq .head_sha)" >> "$GITHUB_ENV"; exit 0
+            fi
           done; echo "No APK found"; exit 1
       - name: Enable KVM
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -32,3 +36,12 @@ jobs:
           (cd shots && zip -qr ../android-screens.zip .)
           gh release view test-screens >/dev/null 2>&1 || gh release create test-screens --prerelease --target "$GITHUB_SHA" --title "Test screenshots" --notes "Screenshots taken by the automated emulator and simulator runs. Not an app release."
           gh release upload test-screens android-screens.zip --clobber
+      - name: Publish the tested APK
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          git diff --quiet "$BUILT" HEAD -- apps/mobile content || { echo "The app changed since this APK was built; the Android workflow publishes the new one."; exit 0; }
+          (cd out && sha256sum -c SHA256SUMS.txt)
+          CERT=$("$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs out/wirdan-qurana.apk)
+          KEY=$(echo "$CERT" | grep -q "Android Debug" && echo "Signed with the public debug key: for testing only, not for stores. Uninstall it before installing a store version." || echo "Signed with the release key.")
+          TAG="preview-${BUILT::7}"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" out/wirdan-qurana.apk out/wirdan-qurana.aab out/SHA256SUMS.txt --prerelease --target "$BUILT" --title "WIRDAN | Qurana $TAG" --notes "Android test build of ${BUILT::7}, passed the emulator check. $KEY"

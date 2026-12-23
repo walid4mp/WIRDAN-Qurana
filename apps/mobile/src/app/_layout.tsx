@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { AppState, I18nManager, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ACHIEVEMENTS } from '../lib/challenges';
-import { loadSession, useSession } from '../lib/api';
+import { loadSession } from '../lib/api';
 import { onOpen, reschedule, startBackground } from '../lib/notifications';
 import { flushUsage, loadRemote, reportError, track } from '../lib/remote';
 import { levelOf, streak, todayKey, useStore } from '../lib/store';
@@ -28,6 +28,8 @@ function checkAchievements() {
   const got = ACHIEVEMENTS.filter((a) => !s.achievements[a.id] && a.test(s, st, lv));
   if (got.length) { s.set({ achievements: { ...s.achievements, ...Object.fromEntries(got.map((a) => [a.id, todayKey()])) } }); const i = { ar: 0, fr: 1, en: 2 }[s.settings.lang]; toast(`${['وسام جديد', 'Nouveau badge', 'New badge'][i]} : ${got[0].title[i]}`); }
 }
+/** Every screen that needs onboarding first. Listed by name: an unlisted one would become the first screen of a new install. */
+const SCREENS = ['account', 'adhkar/[cat]', 'alarms', 'article/[id]', 'articles', 'card', 'challenges', 'downloads', 'gallery', 'hadith', 'inbox', 'khatma', 'leaderboard', 'legal/[doc]', 'location', 'notifications', 'prayer-settings', 'progress', 'qibla', 'quiz', 'quiz-play', 'ramadan', 'reader/[n]', 'settings', 'timetable', 'weather'];
 function useServices(ready: boolean) {
   const router = useRouter(); const path = usePathname();
   useEffect(() => { track(path.split('/').slice(0, 2).join('/') || '/'); }, [path]);
@@ -62,7 +64,7 @@ export default function Layout() {
   if (!ready) return null;
   return <SafeAreaProvider><Dir style={{ backgroundColor: t.bg }}><StatusBar style={t.dark ? 'light' : 'dark'} />
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg }, animation: 'default' }}>
-      <Stack.Protected guard={onboarded}><Stack.Screen name="(tabs)" /><Stack.Screen name="adhan" options={{ presentation: 'fullScreenModal' }} /></Stack.Protected>
+      <Stack.Protected guard={onboarded}><Stack.Screen name="(tabs)" /><Stack.Screen name="adhan" options={{ presentation: 'fullScreenModal' }} />{SCREENS.map((n) => <Stack.Screen key={n} name={n} />)}</Stack.Protected>
       <Stack.Protected guard={!onboarded}><Stack.Screen name="onboarding" /></Stack.Protected>
     </Stack><MiniPlayer /><Overlays /></Dir></SafeAreaProvider>;
 }

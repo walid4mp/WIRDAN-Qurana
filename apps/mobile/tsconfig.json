@@ -9,7 +9,7 @@
   },
   "exclude": [
     "node_modules",
-    "dist",
+    "dist", "dist-e2e",
     "android",
     "ios"
   ]

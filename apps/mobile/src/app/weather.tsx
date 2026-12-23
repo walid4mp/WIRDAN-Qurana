@@ -7,7 +7,7 @@ import { dayKey } from '../lib/time';
 import { cachedWeather, describe, fetchWeather, type Weather } from '../lib/weather';
 import { NoLocation } from '../ui/content';
 import { useFmt } from '../ui/hooks';
-import { Btn, Empty, Group, Icon, IconBtn, Note, Press, Row, Screen, st, T } from '../ui/kit';
+import { Btn, Empty, Group, Icon, IconBtn, Note, Press, Screen, st, T } from '../ui/kit';
 import { useTheme } from '../ui/theme';
 import { useRouter } from 'expo-router';
 export default function WeatherScreen() {

@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { hijri, hijriToKey, HIJRI_MONTHS } from '../lib/hijri';
 import { useI18n } from '../lib/i18n';
-import { PRAYER_NAMES, PRAYERS, timesFor } from '../lib/prayer';
+import { PRAYER_NAMES, PRAYERS } from '../lib/prayer';
 import { useStore } from '../lib/store';
 import { addDays, MONTHS, pad, parseKey } from '../lib/time';
 import { NoLocation } from '../ui/content';
-import { useDay, useFmt } from '../ui/hooks';
+import { useDay } from '../ui/hooks';
 import { Chips, IconBtn, Screen, st, T } from '../ui/kit';
 import { TimesTable } from '../ui/table';
 export default function Timetable() {

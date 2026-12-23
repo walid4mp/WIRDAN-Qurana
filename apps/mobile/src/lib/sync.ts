@@ -28,9 +28,10 @@ let applying = false; let timer: ReturnType<typeof setTimeout> | undefined; let 
 /** Location and notification switches belong to a device, not to the account. */
 const adopt = (r: Data) => { const s = useStore.getState().settings; applying = true; useStore.getState().replaceAll({ ...r, onboarded: true, settings: { ...s, ...r.settings, notifications: s.notifications, location: s.location ?? r.settings.location } }); applying = false; };
 export function syncNow(): Promise<void> {
+  // Checked first: returning early inside the block below would leave a finished promise in `busy` for good.
+  if (!useSession.getState().user) return Promise.resolve();
   busy ??= (async () => {
     try {
-      if (!useSession.getState().user) return;
       for (let i = 0; i < 3; i++) {
         const { version, dirty } = useSession.getState();
         const remote = await api('GET', '/sync');

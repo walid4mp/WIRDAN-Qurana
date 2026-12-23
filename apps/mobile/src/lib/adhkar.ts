@@ -1,8 +1,7 @@
 import raw from '../data/adhkar.json';
 import hadithRaw from '../data/hadith.json';
-import { ayat, BASMALA, hasBasmala, indexOf, dayNumber } from './quran';
+import { ayat, BASMALA, hasBasmala, indexOf, dayNumber , translation } from './quran';
 import type { Lang } from './i18n';
-import { translation } from './quran';
 
 export interface Dhikr { id: string; cat: string; count: number; grade: 'sahih' | 'hasan' | 'quran'; q?: [number, number, number][]; ar?: string; tr?: string; en?: string; src: string; srcEn?: string; note?: [string, string, string]; fadl?: [string, string]; audio?: string }
 export const ADHKAR = raw as unknown as Dhikr[];

@@ -1,0 +1,17 @@
+# Optional: one-click hosting on Render. Nothing is deployed until you create the Blueprint yourself.
+databases:
+  - name: wirdan-db
+    plan: basic-256mb
+    postgresMajorVersion: "16"
+services:
+  - type: web
+    name: wirdan-api
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - { key: DATABASE_URL, fromDatabase: { name: wirdan-db, property: connectionString } }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: TRUST_PROXY, value: "true" }
+      - { key: SMTP_URL, sync: false }
+      - { key: MAIL_FROM, sync: false }

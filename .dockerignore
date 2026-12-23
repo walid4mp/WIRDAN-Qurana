@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+**/dist-e2e
+**/.env*
+.git
+e2e
+apps/mobile/android
+apps/mobile/ios

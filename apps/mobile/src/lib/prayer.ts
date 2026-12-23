@@ -51,7 +51,9 @@ export function timesFor(key: string, loc: Loc, s: PrayerSettings): DayTimes {
   // Umm al-Qura delays Isha to 120 minutes after Maghrib during Ramadan.
   if (s.method === 'UmmAlQura' && hijri(key, s.hijriAdj).m === 9) p.ishaInterval = 120;
   p.madhab = s.madhab === 'hanafi' ? Madhab.Hanafi : Madhab.Shafi;
-  p.highLatitudeRule = { auto: HighLatitudeRule.recommended(c), middle: HighLatitudeRule.MiddleOfTheNight, seventh: HighLatitudeRule.SeventhOfTheNight, angle: HighLatitudeRule.TwilightAngle }[s.highLat];
+  // The library's own recommendation cuts the night into sevenths above 48°, which moves Fajr about half an hour later than its real
+  // angle in Paris in spring. This rule keeps the real angle whenever the sun reaches it.
+  p.highLatitudeRule = { auto: Math.abs(loc.lat) > 48 ? HighLatitudeRule.TwilightAngle : HighLatitudeRule.MiddleOfTheNight, middle: HighLatitudeRule.MiddleOfTheNight, seventh: HighLatitudeRule.SeventhOfTheNight, angle: HighLatitudeRule.TwilightAngle }[s.highLat];
   p.adjustments = { ...s.adjust };
   const t = new PrayerTimes(c, new Date(y, m - 1, d), p);
   const sun = new SunnahTimes(t);

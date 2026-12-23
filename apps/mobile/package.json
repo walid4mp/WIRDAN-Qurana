@@ -68,7 +68,8 @@
     "web": "expo start --web",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "test:live": "jest -c jest.live.config.js"
   },
   "private": true
 }

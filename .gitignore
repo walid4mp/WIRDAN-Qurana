@@ -20,3 +20,4 @@ coverage/
 test-results/
 playwright-report/
 __pycache__/
+/apps/admin/src/strings.json

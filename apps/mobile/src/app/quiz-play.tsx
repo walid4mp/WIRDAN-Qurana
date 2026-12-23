@@ -4,7 +4,8 @@ import { View } from 'react-native';
 import { AdSlot } from '../ads';
 import { useI18n } from '../lib/i18n';
 import { dayNumber } from '../lib/quran';
-import { buildQuiz, isCorrect, optionOrder, PASS, QUIZ_CATS, rng, type Mode } from '../lib/quiz';
+import { buildQuiz, isCorrect, optionOrder, PASS, rng, type Mode } from '../lib/quiz';
+import { useQuizCats } from '../lib/remote';
 import { submitResult } from '../lib/results';
 import { todayKey, useStore } from '../lib/store';
 import { Bar, Btn, Group, Icon, Press, Ring, Row, Screen, st, success, T } from '../ui/kit';
@@ -23,7 +24,7 @@ export default function Play() {
     s.set({ quiz: z }); list.forEach((x, k) => { if (ans[k] !== null && isCorrect(x, ans[k]!)) s.award(`quiz:${x.id}`, 3); }); if (mode === 'daily') s.award(`daily:${key}`, 15); if (mode === 'exam' && pct >= PASS * 100) s.award(`exam:${p.cat}`, 100);
     void submitResult({ id: `${round}-${mode}`, mode, day: key, answers: list.map((x, k) => ({ id: x.id, choice: ans[k] ?? -1 })) });
   }, [done, list, score, mode, key, p.cat, ans, round]);
-  const again = () => { saved.current = false; setAns([]); setI(0); setRound(Date.now()); }; const cat = QUIZ_CATS.find((c) => c[0] === p.cat);
+  const again = () => { saved.current = false; setAns([]); setI(0); setRound(Date.now()); }; const cat = useQuizCats().find((c) => c[0] === p.cat);
   const title = { daily: L('أسئلة اليوم', 'Questions du jour', 'Daily questions'), weekly: L('تحدي الأسبوع', 'Défi de la semaine', 'Weekly challenge'), practice: cat ? P(cat.slice(2)) : L('تدريب حر', 'Entraînement', 'Practice'), timed: L('سباق الوقت', 'Contre la montre', 'Against the clock'), exam: `${L('اختبار', 'Examen', 'Exam')}: ${cat ? P(cat.slice(2)) : ''}` }[mode];
   if (done) { const pct = list.length ? score / list.length : 0; const wrong = list.filter((x, k) => ans[k] === null || !isCorrect(x, ans[k]!)); return <Screen title={title}><View style={{ alignItems: 'center', gap: 12 }}><Ring v={pct} size={150} w={11}><T v="title" center testID="score">{N(`${score}/${list.length}`)}</T></Ring><T v="h1" center>{mode === 'exam' ? (pct >= PASS ? L('مبارك، اجتزت الاختبار', 'Félicitations, examen réussi', 'Congratulations, you passed') : L('لم تجتز بعد، راجع وأعد المحاولة', 'Pas encore, révisez et réessayez', 'Not yet. Review and try again')) : pct >= 0.8 ? L('أحسنت', 'Excellent', 'Excellent') : pct >= 0.5 ? L('نتيجة طيبة، واصل', 'Bien, continuez', 'Good, keep going') : L('كل سؤال فرصة للتعلم', 'Chaque question est une occasion d’apprendre', 'Every question is a chance to learn')}</T></View>
     <View style={[st.line, { gap: 10 }]}><Btn style={{ flex: 1 }} icon="restart" title={L('إعادة', 'Recommencer', 'Try again')} onPress={again} /><Btn kind="soft" style={{ flex: 1 }} title={L('كل المسابقات', 'Tous les quiz', 'All quizzes')} onPress={() => (r.canGoBack() ? r.back() : r.replace('/quiz'))} /></View>

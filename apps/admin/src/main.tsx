@@ -1,0 +1,29 @@
+import { mdiAccountGroup, mdiAlertCircleOutline, mdiBellOutline, mdiBullhornOutline, mdiChartBar, mdiClipboardTextClockOutline, mdiFormatListChecks, mdiHelpCircleOutline, mdiImageMultipleOutline, mdiLogout, mdiMenu, mdiMicrophoneOutline, mdiNewspaperVariantOutline, mdiShieldCheckOutline, mdiTranslate, mdiTrophyOutline } from '@mdi/js';
+import '@fontsource/el-messiri/600.css';
+import '@fontsource/ibm-plex-sans-arabic/400.css';
+import '@fontsource/ibm-plex-sans-arabic/600.css';
+import { StrictMode, useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Content } from './content';
+import { LangCtx, login, logout, resume, setExpired, useL, type Lang, type Me } from './lib';
+import logo from './logo.png';
+import { Ads, Audit, Errors, Overview, Sources, Translations, Users } from './pages';
+import './styles.css';
+import { Field, Ico, State, useSubmit } from './ui';
+function LangPick() { const { lang, setLang } = useL(); return <select className="lang" aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value as Lang)}><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select>; }
+function Login({ onDone }: { onDone(m: Me): void }) { const { L } = useL(); const s = useSubmit(); const [m, setM] = useState(''); const [p, setP] = useState(''); return <main className="login"><form onSubmit={(e) => { e.preventDefault(); void s.run(async () => onDone(await login(m, p))); }}><img src={logo} alt="" width={64} height={64} /><h1>{L('لوحة الإدارة', 'Administration', 'Administration')}</h1><p>WIRDAN | Qurana</p><Field label={L('البريد الإلكتروني', 'E-mail', 'Email')}><input type="email" required autoComplete="username" dir="ltr" value={m} onChange={(e) => setM(e.target.value)} /></Field><Field label={L('كلمة المرور', 'Mot de passe', 'Password')}><input type="password" required autoComplete="current-password" dir="ltr" value={p} onChange={(e) => setP(e.target.value)} /></Field>{s.err ? <p className="err" role="alert">{s.err}</p> : null}<button className="btn" disabled={s.busy}>{L('دخول', 'Se connecter', 'Sign in')}</button><LangPick /></form></main>; }
+function Panel({ me, out }: { me: Me; out(): void }) {
+  const { L } = useL(); const [hash, setHash] = useState(location.hash.slice(2) || 'overview'); const [open, setOpen] = useState(false); useEffect(() => { const f = () => { setHash(location.hash.slice(2) || 'overview'); setOpen(false); scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  const nav: [string, string, string, React.ReactNode][] = [
+    ['overview', mdiChartBar, L('نظرة عامة', 'Vue d’ensemble', 'Overview'), <Overview />], ['users', mdiAccountGroup, L('المستخدمون', 'Utilisateurs', 'Users'), <Users me={me} />], ['questions', mdiHelpCircleOutline, L('الأسئلة', 'Questions', 'Questions'), <Content kind="question" />], ['categories', mdiFormatListChecks, L('أقسام المسابقات', 'Thèmes des quiz', 'Quiz topics'), <Content kind="category" />], ['challenges', mdiTrophyOutline, L('التحديات', 'Défis', 'Challenges'), <Content kind="challenge" />],
+    ['notifications', mdiBellOutline, L('الإشعارات', 'Notifications', 'Notifications'), <Content kind="announcement" />], ['articles', mdiNewspaperVariantOutline, L('المقالات', 'Articles', 'Articles'), <Content kind="article" />], ['cards', mdiImageMultipleOutline, L('الصور والبطاقات', 'Images et cartes', 'Images and cards'), <Content kind="card" />], ['reciters', mdiMicrophoneOutline, L('مصادر التلاوة', 'Récitations', 'Recitations'), <Content kind="reciter" />], ['sources', mdiShieldCheckOutline, L('مصادر النصوص', 'Sources des textes', 'Text sources'), <Sources />],
+    ['translations', mdiTranslate, L('الترجمات', 'Traductions', 'Translations'), <Translations />], ['ads', mdiBullhornOutline, L('الإعلانات', 'Publicité', 'Ads'), <Ads me={me} />], ['errors', mdiAlertCircleOutline, L('الأخطاء', 'Erreurs', 'Errors'), <Errors />], ...(me.role === 'super_admin' ? [['audit', mdiClipboardTextClockOutline, L('سجل العمليات', 'Journal d’audit', 'Audit log'), <Audit />] as [string, string, string, React.ReactNode]] : []),
+  ]; const cur = nav.find((n) => n[0] === hash) ?? nav[0];
+  return <div className="shell"><header className="bar"><button className="icon" aria-label={L('القائمة', 'Menu', 'Menu')} aria-expanded={open} onClick={() => setOpen(!open)}><Ico d={mdiMenu} s={24} /></button><b>{cur[2]}</b></header><aside className={open ? 'open' : ''}><div className="brand"><img src={logo} alt="" width={40} height={40} /><b>WIRDAN | Qurana</b></div><nav>{nav.map((n) => <a key={n[0]} href={`#/${n[0]}`} aria-current={n === cur ? 'page' : undefined}><Ico d={n[1]} />{n[2]}</a>)}</nav><div className="me"><span>{me.name}<small>{me.role === 'super_admin' ? 'Super Admin' : 'Admin'}</small></span><LangPick /><button className="icon" aria-label={L('خروج', 'Se déconnecter', 'Sign out')} title={L('خروج', 'Se déconnecter', 'Sign out')} onClick={out}><Ico d={mdiLogout} /></button></div></aside><main key={cur[0]}>{cur[3]}</main></div>;
+}
+function App() {
+  const [lang, set] = useState<Lang>(() => { const l = localStorage.getItem('lang'); return l === 'fr' || l === 'en' ? l : 'ar'; }); const [me, setMe] = useState<Me | null | undefined>(undefined);
+  useEffect(() => { setExpired(() => setMe(null)); resume().then(setMe, () => setMe(null)); }, []); useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; localStorage.setItem('lang', lang); }, [lang]);
+  return <LangCtx value={{ lang, setLang: set }}>{me === undefined ? <State /> : me ? <Panel me={me} out={async () => { await logout(); setMe(null); }} /> : <Login onDone={setMe} />}</LangCtx>;
+}
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

@@ -2,13 +2,7 @@ import raw from '../data/quiz.json';
 import { AYAH_COUNT, ayat, dayNumber, ref, SURAHS, surahOf } from './quran';
 
 export interface Question { id: string; cat: string; level: 1 | 2 | 3; type: 'mc' | 'tf'; q: string[]; options?: string[][]; answer?: boolean; exp: string[]; src: string[] }
-export const QUIZ_CATS = [
-  ['quran', 'book-open-page-variant', 'القرآن الكريم', 'Le Coran', 'The Quran'], ['prophets', 'account-star', 'الأنبياء والرسل', 'Prophètes', 'Prophets'],
-  ['seerah', 'map-marker-path', 'السيرة النبوية', 'Sira', 'Seerah'], ['sahaba', 'account-group', 'الصحابة', 'Compagnons', 'Companions'],
-  ['fiqh', 'scale-balance', 'الفقه والعبادات', 'Fiqh et adorations', 'Fiqh & worship'], ['aqeedah', 'shield-star', 'العقيدة', 'Croyance', 'Creed'],
-  ['hadith', 'format-quote-close', 'الحديث الشريف', 'Hadith', 'Hadith'], ['history', 'castle', 'التاريخ الإسلامي', 'Histoire', 'Islamic history'],
-  ['ramadan', 'moon-waning-crescent', 'رمضان والصيام', 'Ramadan et jeûne', 'Ramadan & fasting'], ['general', 'lightbulb-on', 'معلومات عامة', 'Culture générale', 'General'],
-] as const;
+export { QUIZ_CATS } from './cats';
 let bank: Question[] = raw as unknown as Question[];
 export const questions = () => bank;
 /** Server-managed questions replace bundled ones with the same id. */

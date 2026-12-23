@@ -9,6 +9,9 @@ def nodes():
     # Screens with a running countdown are rarely idle, so a dump can fail; the old file must not be read again as if it were new.
     for _ in range(8):
         raw = sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml 2>/dev/null')
+        m = re.search(r'text="Close app"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', raw)
+        if m and "isn't responding" in raw.replace('&apos;', "'").replace('’', "'") and 'WIRDAN' not in raw:
+            x1, y1, x2, y2 = map(int, m.groups()); print('closing a system dialog', flush=True); sh(f'input tap {(x1 + x2) // 2} {(y1 + y2) // 2}'); time.sleep(2); continue
         try: return [(x.get('text') or '', x.get('content-desc') or '', tuple(map(int, re.findall(r'\d+', x.get('bounds'))))) for x in ET.fromstring(raw[raw.index('<?xml'):]).iter('node')]
         except (ValueError, ET.ParseError): time.sleep(0.37)
     return []
@@ -28,6 +31,12 @@ def tap(t, wait=25, exact=False):
     return b
 def go(path): sh(f"am start -W -a android.intent.action.VIEW -d 'wirdan://{path}' {PKG}"); time.sleep(3)
 def check(ok, what): print('ok  ' if ok else 'FAIL', what, flush=True); fails.extend([] if ok else [what])
+# Fresh emulators are busy for a while: hide "isn't responding" dialogs of other apps and wait until the load drops.
+sh('settings put global hide_error_dialogs 1')
+for _ in range(20):
+    load = float(sh('cat /proc/loadavg').split()[0]); print('load', load, flush=True)
+    if load < 6: break
+    time.sleep(6)
 adb('install', '-r', apk); sh('settings put system time_12_24 24'); sh('cmd alarm set-timezone Africa/Algiers'); adb('logcat', '-c'); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); time.sleep(8); shot('first-launch')
 tap('العربية', 60, True); time.sleep(8); shot('arabic'); b = need('العربية', 40, True); width = int(re.search(r'(\d+)x', sh('wm size')).group(1)); check(bool(b) and b[2] > width * 0.7, 'Arabic text starts on the right after choosing Arabic')
 tap('متابعة', exact=True); shot('city'); tap('الجزائر', exact=True); tap('تفعيل التنبيهات', exact=True); time.sleep(3); shot('permission')

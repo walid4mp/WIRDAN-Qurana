@@ -1,0 +1,21 @@
+# Tests and results
+
+Results of 23 December 2026, on GitHub Actions.
+
+| Suite | Command | Result |
+|---|---|---|
+| App logic: sealed content, prayer times, daylight saving, Hijri, alerts, khatma, quiz, backup and merge, ad policy | `cd apps/mobile && npm test` | 35 of 35 |
+| Expo project health | `npx expo-doctor` | 20 of 20 |
+| API on real PostgreSQL 16: accounts, sync, roles, rate limits, audit log, quiz scoring | `cd apps/api && npm test` | 16 of 16 |
+| Browser, with the real API and database: every screen in Arabic, French and English, light and dark; navigation, khatma, counters, quiz, challenges, sync, offline, roles, admin panel, ads off | `cd e2e && npm run build && npm test` | 42 of 42 |
+| Real external services | `cd apps/mobile && npm run test:live` | 6 of 6 |
+| Server image: build, start, open the public pages | `docker build .` | passed |
+
+The live suite checks six verses of each reciter, every adhan and adhkar recording, weather, city search, 168 prayer times in seven cities against AlAdhan (within two minutes; Asr within three) and three Hijri dates. It runs again every Monday.
+
+## Not covered
+
+- Physical phones: see the checklist in PUBLISHING.md.
+- Browser tests block third-party hosts, so sound and weather are covered by the live suite, not inside the app.
+- `npm audit` reports advisories in the app's packages (`plist`, `minimatch`, `css-what`, `domutils`). They come through Expo's build tools and the SVG library, which only read files of this project. Update them with Expo.
+- Religious content has had no scholar review: see CONTENT.md.

@@ -1,5 +1,5 @@
 """Drives the release APK on an emulator: first launch in Arabic, right-to-left layout, main screens, alarms, offline use, restart."""
-import re, subprocess, sys, time, pathlib, xml.etree.ElementTree as ET
+import math, re, subprocess, sys, time, pathlib, xml.etree.ElementTree as ET
 apk, out = sys.argv[1], pathlib.Path(sys.argv[2]); out.mkdir(exist_ok=True); PKG = 'com.wirdan.qurana'; n = 0; fails = []
 def adb(*a, check=True): return subprocess.run(['adb', *a], capture_output=True, timeout=120, check=check).stdout
 def sh(c, check=False): return adb('shell', c, check=check).decode(errors='replace')
@@ -52,7 +52,14 @@ for path, text, name in [('quran', 'الفاتحة', 'quran-ar'), ('reader/2?a=2
 go('qibla')
 if find('تشغيل البوصلة', 6): tap('تشغيل البوصلة'); time.sleep(3)
 if find('While using the app', 8): tap('While using the app')
-time.sleep(6); shot('qibla-ar'); check(bool(find('استدر', 8)) or bool(find('أنت باتجاه القبلة', 3)), 'the compass reads the sensors and points to the qibla')
+# The emulator lies still facing north, and the compass only reports a turn: rotate its sensors from north to the qibla.
+def face(deg):
+    a = math.radians(deg); adb('emu', 'sensor', 'set', 'acceleration', '0:0:9.81'); adb('emu', 'sensor', 'set', 'magnetic-field', f'{-22 * math.sin(a):.2f}:{22 * math.cos(a):.2f}:-42')
+face(20); time.sleep(3); check(bool(find('استدر يميناً', 10)), 'the compass follows the sensors and says which way to turn')
+(out / 'qibla').mkdir(exist_ok=True)
+for k, deg in enumerate(range(20, 106, 3)):
+    face(deg); time.sleep(0.5); (out / 'qibla' / f'{k:02d}.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+check(bool(find('أنت باتجاه القبلة', 8)), 'facing the qibla is recognised'); shot('qibla-ar')
 go('card?a=262'); tap('حفظ', exact=True); time.sleep(4); shot('card-saved'); check('WIRDAN' in sh('ls -R /sdcard/Pictures /sdcard/DCIM').upper() or bool(re.search(r'\.(png|jpg)', sh('ls -R /sdcard/Pictures /sdcard/DCIM'))), 'designed card is saved to the photo library')
 sh('cmd connectivity airplane-mode enable'); sh(f'am force-stop {PKG}'); time.sleep(1); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); time.sleep(12); shot('offline-home'); go('more'); check(bool(need('الختمة', 40, True)), 'opens offline after a restart, still in Arabic'); shot('offline-restart'); go('reader/36'); need('يس', 15); shot('offline-reader'); sh('cmd connectivity airplane-mode disable')
 # Alerts must appear with the app's process gone. The clock is moved to just before the first alarm Android holds for the app.

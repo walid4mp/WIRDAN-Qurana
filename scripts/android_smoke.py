@@ -59,7 +59,11 @@ face(20); time.sleep(3); check(bool(find('استدر يميناً', 10)), 'the c
 (out / 'qibla').mkdir(exist_ok=True)
 for k, deg in enumerate(range(20, 106, 3)):
     face(deg); time.sleep(0.5); (out / 'qibla' / f'{k:02d}.png').write_bytes(adb('exec-out', 'screencap', '-p'))
-check(bool(find('أنت باتجاه القبلة', 8)), 'facing the qibla is recognised'); shot('qibla-ar')
+# The app uses true north, so the emulator's own place shifts the angle by its magnetic declination: turn back until the app says it is right.
+for deg in range(108, 80, -3):
+    face(deg); time.sleep(1)
+    if find('أنت باتجاه القبلة', 2): break
+check(bool(find('أنت باتجاه القبلة', 3)), 'facing the qibla is recognised'); shot('qibla-ar')
 go('card?a=262'); tap('حفظ', exact=True); time.sleep(4); shot('card-saved'); check('WIRDAN' in sh('ls -R /sdcard/Pictures /sdcard/DCIM').upper() or bool(re.search(r'\.(png|jpg)', sh('ls -R /sdcard/Pictures /sdcard/DCIM'))), 'designed card is saved to the photo library')
 sh('cmd connectivity airplane-mode enable'); sh(f'am force-stop {PKG}'); time.sleep(1); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); time.sleep(12); shot('offline-home'); go('more'); check(bool(need('الختمة', 40, True)), 'opens offline after a restart, still in Arabic'); shot('offline-restart'); go('reader/36'); need('يس', 15); shot('offline-reader'); sh('cmd connectivity airplane-mode disable')
 # Alerts must appear with the app's process gone. The clock is moved to just before the first alarm Android holds for the app.

@@ -6,10 +6,11 @@ def sh(c, check=False): return adb('shell', c, check=check).decode(errors='repla
 def shot(name):
     global n; n += 1; (out / f'{n:02d}-{name}.png').write_bytes(adb('exec-out', 'screencap', '-p')); print('shot', name, flush=True)
 def nodes():
-    for _ in range(4):
-        sh('uiautomator dump /sdcard/u.xml'); raw = sh('cat /sdcard/u.xml')
+    # Screens with a running countdown are rarely idle, so a dump can fail; the old file must not be read again as if it were new.
+    for _ in range(8):
+        raw = sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml 2>/dev/null')
         try: return [(x.get('text') or '', x.get('content-desc') or '', tuple(map(int, re.findall(r'\d+', x.get('bounds'))))) for x in ET.fromstring(raw[raw.index('<?xml'):]).iter('node')]
-        except (ValueError, ET.ParseError): time.sleep(1.5)
+        except (ValueError, ET.ParseError): time.sleep(0.37)
     return []
 def find(t, wait=25, exact=False):
     end = time.time() + wait
@@ -31,12 +32,25 @@ adb('install', '-r', apk); sh('settings put system time_12_24 24'); sh('cmd alar
 tap('العربية', 60, True); time.sleep(8); shot('arabic'); b = need('العربية', 40, True); width = int(re.search(r'(\d+)x', sh('wm size')).group(1)); check(bool(b) and b[2] > width * 0.7, 'Arabic text starts on the right after choosing Arabic')
 tap('متابعة', exact=True); shot('city'); tap('الجزائر', exact=True); tap('تفعيل التنبيهات', exact=True); time.sleep(3); shot('permission')
 if find('Allow', 6, True): tap('Allow', exact=True)
-need('الصلاة القادمة', 30); time.sleep(3); shot('home-ar'); tabs = {t: find(t, 5, True) for t in ('الرئيسية', 'المزيد')}; check(all(tabs.values()) and tabs['الرئيسية'][0] > tabs['المزيد'][0], 'tab bar runs right to left')
-time.sleep(6); alarms = sh('dumpsys alarm'); count = alarms.count(f'{PKG}/expo.modules.notifications') + len(re.findall(rf'tag=\*walarm\*.*{re.escape(PKG)}', alarms)); print('alarm entries', count); check(PKG in alarms and count > 5, 'prayer alerts are registered with Android'); (out / 'alarms.txt').write_text('\n'.join(l for l in alarms.splitlines() if PKG in l)[:20000]); (out / 'channels.txt').write_text(sh(f'dumpsys notification | grep -A3 "{PKG}"')[:20000])
+need('الصلاة القادمة', 90); time.sleep(3); shot('home-ar'); tabs = {t: find(t, 5, True) for t in ('الرئيسية', 'المزيد')}; check(all(tabs.values()) and tabs['الرئيسية'][0] > tabs['المزيد'][0], 'tab bar runs right to left')
+time.sleep(6); alarms = sh('dumpsys alarm'); count = len(re.findall(rf'Alarm\{{.*{re.escape(PKG)}', alarms)); print('alarm entries', count); check(PKG in alarms and count > 5, 'prayer alerts are registered with Android'); (out / 'alarms.txt').write_text('\n'.join(l for l in alarms.splitlines() if PKG in l)[:20000]); (out / 'channels.txt').write_text(sh(f'dumpsys notification | grep -A3 "{PKG}"')[:20000])
 for path, text, name in [('quran', 'الفاتحة', 'quran-ar'), ('reader/2?a=255', 'البقرة', 'reader-ar'), ('adhkar/morning', 'الصباح', 'adhkar-ar'), ('prayer', 'الفجر', 'prayer-ar'), ('ramadan', 'رمضان', 'ramadan-ar'), ('gallery', 'المعرض', 'gallery-ar'), ('card?a=262', 'حفظ', 'card-ar'), ('quiz', 'المسابقات', 'quiz-ar'), ('challenges', 'التحديات', 'challenges-ar'), ('weather', 'الطقس', 'weather-ar'), ('alarms', 'المنبه', 'alarms-ar'), ('notifications', 'التنبيهات', 'notifications-ar'), ('timetable', 'العشاء', 'timetable-ar'), ('settings', 'الإعدادات', 'settings-ar'), ('more', 'المزيد', 'more-ar')]: go(path); need(text, 15); shot(name)
 go('card?a=262'); tap('حفظ', exact=True); time.sleep(4); shot('card-saved'); check('WIRDAN' in sh('ls -R /sdcard/Pictures /sdcard/DCIM').upper() or bool(re.search(r'\.(png|jpg)', sh('ls -R /sdcard/Pictures /sdcard/DCIM'))), 'designed card is saved to the photo library')
 sh('cmd connectivity airplane-mode enable'); sh(f'am force-stop {PKG}'); time.sleep(1); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); check(bool(need('الصلاة القادمة', 40)), 'opens offline after a restart, still in Arabic'); shot('offline-restart'); go('reader/36'); need('يس', 15); shot('offline-reader'); sh('cmd connectivity airplane-mode disable')
-# A prayer alert must ring with the app closed (not force-stopped): move the clock to just before Fajr.
-sh('input keyevent HOME'); sh('am kill ' + PKG); adb('root', check=False); time.sleep(4); sh('settings put global auto_time 0'); sh("date -s '2027-01-10 06:24:30'"); sh('am broadcast -a android.intent.action.TIME_SET'); time.sleep(100); note = sh('dumpsys notification --noredact'); (out / 'posted.txt').write_text('\n'.join(l for l in note.splitlines() if 'android.title' in l or PKG in l)[:20000]); sh('cmd statusbar expand-notifications'); time.sleep(2); shot('alert-while-closed'); print('posted by app:', bool(re.search(rf'NotificationRecord\(.*pkg={re.escape(PKG)}', note)), sh('date'))
-sh('cmd statusbar collapse'); log = adb('logcat', '-d').decode(errors='replace'); (out / 'logcat.txt').write_text('\n'.join(l for l in log.splitlines() if re.search(r'ReactNativeJS|AndroidRuntime|FATAL|ExpoModules|wirdan', l))[-200000:]); check(f'Process: {PKG}' not in log, 'no crash in the log'); check('ReactNativeJS: Error' not in log, 'no JavaScript error in the log')
+# Alerts must appear with the app's process gone. The clock is moved to just before the first alarm Android holds for the app.
+def shown(): return set(re.findall(rf'NotificationRecord\([^:]*: (pkg={re.escape(PKG)} .*?tag=\S+)', sh('dumpsys notification --noredact')))
+def alert(name, exact, limit):
+    sh(f'appops set {PKG} SCHEDULE_EXACT_ALARM ' + ('allow' if exact else 'deny')); time.sleep(2); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); time.sleep(20)
+    now = int(sh('date +%s')); d = sh('dumpsys alarm'); at = sorted(int(x) // 1000 for x in re.findall(rf'origWhen (\d{{13}}) .*{re.escape(PKG)}', d) if int(x) // 1000 > now + 40)
+    (out / f'alarms-{name}.txt').write_text('\n'.join(l for l in d.splitlines() if PKG in l or 'exact' in l.lower())[:20000]); print(name, 'alarms held', len(at), flush=True)
+    if not at: fails.append(f'{name}: no alarm'); return
+    sh('input keyevent HOME'); time.sleep(3); sh(f'kill -9 $(pidof {PKG})'); time.sleep(2); print(name, 'process after kill:', repr(sh(f'pidof {PKG}').strip()), flush=True)
+    before = shown(); sh(f'date @{at[0] - 20}'); set_to = int(sh('date +%s')); check(abs(set_to - at[0] + 20) < 15, f'{name}: clock moved'); sh('am broadcast -a android.intent.action.TIME_SET')
+    end = time.time() + limit; hit = None
+    while time.time() < end and not hit:
+        hit = shown() - before; time.sleep(2)
+    print(name, hit, 'seconds after the due time:', int(sh('date +%s')) - at[0], flush=True); sh('cmd statusbar expand-notifications'); time.sleep(2); shot(name); sh('cmd statusbar collapse'); check(bool(hit), f'{name}: alert shown while the app is closed')
+adb('root', check=False); time.sleep(4); adb('wait-for-device'); sh('settings put global auto_time 0'); sh('cmd connectivity airplane-mode disable')
+alert('alert-exact', True, 70); alert('alert-without-exact-permission', False, 240)
+sh('cmd statusbar collapse'); log = adb('logcat', '-d').decode(errors='replace'); (out / 'logcat.txt').write_text('\n'.join(l for l in log.splitlines() if re.search(r'ReactNativeJS|AndroidRuntime|FATAL|ExpoModules|wirdan|expo-notif|NotificationService|AlarmManager', l))[-200000:]); check(f'Process: {PKG}' not in log, 'no crash in the log'); check('ReactNativeJS: Error' not in log, 'no JavaScript error in the log')
 print('\nFAILED:\n' + '\n'.join(fails) if fails else '\nAll emulator checks passed'); sys.exit(bool(fails))

@@ -1,7 +1,7 @@
 name: Live server
 # Checks the deployed API from outside. The address is not a secret.
 on:
-  push: { paths: ['scripts/check_server.mjs', '.github/workflows/server.yml'] }
+  push: { paths: ['scripts/check_server.mjs', 'scripts/check_site.mjs', '.github/workflows/server.yml'] }
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
@@ -11,3 +11,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node scripts/check_server.mjs "${{ vars.EXPO_PUBLIC_API_URL || 'https://wirdan-api-ba2g.onrender.com' }}"
+  site:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci --ignore-scripts
+        working-directory: e2e
+      - run: node scripts/check_site.mjs "${{ vars.EXPO_PUBLIC_API_URL || 'https://wirdan-api-ba2g.onrender.com' }}"

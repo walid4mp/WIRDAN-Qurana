@@ -7,7 +7,7 @@ Results of 23 December 2026, on GitHub Actions.
 | App logic: sealed content, prayer times, daylight saving, Hijri, alerts, khatma, quiz, backup and merge, ad policy | `cd apps/mobile && npm test` | 35 of 35 |
 | Expo project health | `npx expo-doctor` | 20 of 20 |
 | API on real PostgreSQL 16: accounts, sync, roles, rate limits, audit log, quiz scoring | `cd apps/api && npm test` | 18 of 18 |
-| Browser, with the real API and database: every screen in Arabic, French and English, light and dark; navigation, khatma, counters, quiz, challenges, sync, offline, roles, admin panel, ads off | `cd e2e && npm run build && npm test` | 44 of 44 |
+| Browser, with the real API and database: every screen in Arabic, French and English, light and dark; navigation, khatma, counters, quiz, challenges, sync, offline, roles, admin panel, ads off | `cd e2e && npm run build && npm test` | 43 of 43 |
 | Real external services | `cd apps/mobile && npm run test:live` | 6 of 6 |
 | Deployed server, from outside: accounts, sync between two devices, roles, account deletion, sign-in limit against forged addresses | `node scripts/check_server.mjs <address>` | 19 of 19 |
 | Server image: build, start, open the public pages | `docker build .` | passed |

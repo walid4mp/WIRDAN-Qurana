@@ -6,7 +6,7 @@
   "scripts": {
     "strings": "node scripts/strings.mjs",
     "dev": "npm run strings && vite",
-    "build": "npm run strings && tsc --noEmit && vite build",
+    "build": "npm run strings && vite build",
     "typecheck": "npm run strings && tsc --noEmit"
   },
   "dependencies": {

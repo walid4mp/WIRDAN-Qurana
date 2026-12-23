@@ -50,3 +50,4 @@ test('sync starts for someone who signs in after opening the app signed out', as
   const api = jest.requireActual('../lib/api'); const { syncNow } = jest.requireActual('../lib/sync'); await syncNow(); api.useSession.setState({ user: { id: '1', email: 'a@b.c', name: 'A', showOnBoard: false } });
   await expect(syncNow()).rejects.toMatchObject({ code: 'no_server' }); api.useSession.setState({ user: null });
 });
+test('the city list starts with the phone’s own country, and search ignores accents', () => { const { searchCities } = jest.requireActual('../lib/cities'); const l = searchCities(''); expect(l).toHaveLength(CITIES.length); expect(l[0].country).toBe('DZ'); expect(searchCities('الجزاير').length + searchCities('alger').length).toBeGreaterThan(0); expect(searchCities('Médine')[0].country).toBe('SA'); expect(searchCities('medine')[0].country).toBe('SA'); });

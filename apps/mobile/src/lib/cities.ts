@@ -1,3 +1,4 @@
+import { getCalendars } from 'expo-localization';
 import * as Location from 'expo-location';
 import { Platform } from 'react-native';
 import type { Lang } from './i18n';
@@ -117,7 +118,11 @@ const RAW = `مكة المكرمة|La Mecque|Makkah|SA|21.4225|39.8262|Asia/Riya
 export interface City { n: [string, string, string]; country: string; lat: number; lon: number; tz: string }
 export const CITIES: City[] = RAW.split('\n').map((l) => { const [a, f, e, c, la, lo, tz] = l.split('|'); return { n: [a, f, e], country: c, lat: +la, lon: +lo, tz }; });
 const flat = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/^ال/, '').toLowerCase().trim();
-export const searchCities = (q: string) => { const f = flat(q); return f ? CITIES.filter((c) => c.n.some((x) => flat(x).includes(f))) : CITIES; };
+const zone = (() => { try { return getCalendars()[0]?.timeZone ?? null; } catch { return null; } })();
+/** Before anyone types, cities of the phone's own country come first; its time zone tells which one that is. */
+const home = CITIES.find((c) => c.tz === zone)?.country;
+const NEAR = [...CITIES].sort((a, b) => +(b.country === home) - +(a.country === home));
+export const searchCities = (q: string) => { const f = flat(q); return f ? CITIES.filter((c) => c.n.some((x) => flat(x).includes(f))) : NEAR; };
 const IX = { ar: 0, fr: 1, en: 2 } as const;
 export const cityLoc = (c: City, lang: Lang): Loc => ({ lat: c.lat, lon: c.lon, tz: c.tz, name: c.n[IX[lang]], country: c.country });
 export async function searchOnline(q: string, lang: Lang): Promise<(Loc & { region: string })[]> {

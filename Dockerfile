@@ -4,6 +4,7 @@ WORKDIR /w
 COPY apps/admin/package*.json apps/admin/
 RUN cd apps/admin && npm ci
 COPY apps/admin apps/admin
+# The panel reuses the app's texts and types.
 COPY apps/mobile/src apps/mobile/src
 RUN cd apps/admin && npm run build
 

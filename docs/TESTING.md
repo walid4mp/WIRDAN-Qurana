@@ -20,6 +20,12 @@ The live suite checks six verses of each reciter, every adhan and adhkar recordi
 
 An earlier run showed the alert 2 seconds after its time with the exact alarm permission, and still missing after 220 seconds without it. Android 14 leaves that permission off, so the first launch now asks for it and the home, alarms and notifications screens keep pointing it out.
 
+The APK published as `preview-2aeb9ba` passed every step: the alert appeared 2 seconds after its time with the app's process gone, touching it opened the adhan screen, and the app pointed out the missing permission once it was withdrawn. The emulator runs without sound.
+
+## iOS simulator
+
+Commit 5397a84 was built for the simulator, opened and kept running. Later commits were not built: GitHub had no macOS machine free on 23 December (three attempts). No screen has been checked on iOS.
+
 ## Not covered
 
 - Physical phones: see the checklist in PUBLISHING.md.

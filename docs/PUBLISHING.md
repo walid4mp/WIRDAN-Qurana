@@ -30,7 +30,7 @@ base64 -w0 release.keystore   # value of ANDROID_KEYSTORE_BASE64
 
 3. أضف أسرار المستودع: `ANDROID_KEYSTORE_BASE64` و`ANDROID_KEYSTORE_PASSWORD` و`ANDROID_KEY_ALIAS` و`ANDROID_KEY_PASSWORD`، ثم شغّل سير العمل Android. الملف المطلوب للمتجر هو `wirdan-qurana.aab`.
 4. زد `versionCode` في `app.json` مع كل إصدار.
-5. النصوص والصور في مجلد `store`، وإجابات أمان البيانات في `store/data-safety.md`.
+5. النصوص والصور في مجلد `store`، ولقطات الشاشة العربية في `store/screenshots/ar` (تُجدَّد بالأمر ‎`node scripts/store_screens.mjs <مجلد لقطات المحاكي>`)، وإجابات أمان البيانات في `store/data-safety.md`.
 6. إذن المنبهات الدقيقة: استخدم المبرر المكتوب في `store/data-safety.md`.
 
 ## App Store

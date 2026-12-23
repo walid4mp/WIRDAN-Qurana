@@ -64,6 +64,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: android-screens, path: shots }
+      - name: Publish the screenshots
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          [ -d shots ] || exit 0
+          (cd shots && zip -qr ../android-screens.zip .)
+          gh release view test-screens >/dev/null 2>&1 || gh release create test-screens --prerelease --target "$GITHUB_SHA" --title "Test screenshots" --notes "Screenshots taken by the automated emulator and simulator runs. Not an app release."
+          gh release upload test-screens android-screens.zip --clobber
   release:
     needs: [build, smoke]
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'

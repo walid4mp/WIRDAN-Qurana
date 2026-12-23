@@ -1,17 +1,25 @@
-# Optional: one-click hosting on Render. Nothing is deployed until you create the Blueprint yourself.
+# Render Blueprint: free plans, meant for testing. The free database expires after 30 days; before inviting
+# real users set the plans to basic-256mb and starter. Optional values are added in the Render dashboard:
+# ADMIN_EMAIL and ADMIN_PASSWORD (first Super Admin), SMTP_URL and MAIL_FROM (password-reset email).
 databases:
   - name: wirdan-db
-    plan: basic-256mb
-    postgresMajorVersion: "16"
+    plan: free
+    region: frankfurt
+    ipAllowList: []
 services:
   - type: web
     name: wirdan-api
     runtime: docker
-    plan: starter
+    plan: free
+    region: frankfurt
+    branch: claude/admiring-hamilton-ms6wpe
     healthCheckPath: /health
+    buildFilter:
+      paths: [Dockerfile, apps/api/**, apps/admin/**, apps/mobile/src/**]
     envVars:
-      - { key: DATABASE_URL, fromDatabase: { name: wirdan-db, property: connectionString } }
-      - { key: JWT_SECRET, generateValue: true }
-      - { key: TRUST_PROXY, value: "true" }
-      - { key: SMTP_URL, sync: false }
-      - { key: MAIL_FROM, sync: false }
+      - key: DATABASE_URL
+        fromDatabase: { name: wirdan-db, property: connectionString }
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "true"

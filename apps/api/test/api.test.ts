@@ -5,6 +5,7 @@ import { QUESTIONS } from '../src/bank.ts';
 import type { Config } from '../src/config.ts';
 import { connect } from '../src/db.ts';
 import { migrate } from '../src/migrate.ts';
+import { firstSuperAdmin } from '../src/super-admin.ts';
 
 const url = process.env.TEST_DATABASE_URL ?? 'postgres://wirdan:wirdan@localhost:5432/wirdan_test';
 if (!/test/.test(new URL(url).pathname)) throw new Error('Refusing to wipe a database whose name does not contain "test".');
@@ -111,4 +112,14 @@ test('public pages, CORS and safe failures', async () => {
   for (const p of ['/privacy', '/terms', '/sources', '/account-deletion']) for (const l of ['ar', 'fr', 'en']) { const r = await call('GET', `${p}?lang=${l}`); assert.equal(r.status, 200); assert.match(r.text, new RegExp(`lang="${l}" dir="${l === 'ar' ? 'rtl' : 'ltr'}"`)); assert.match(r.headers['content-security-policy'] as string, /default-src 'self'/); }
   assert.equal((await call('GET', '/health')).json.ok, true); assert.equal((await call('GET', '/v1/content', { headers: { origin: 'https://app.example' } })).headers['access-control-allow-origin'], 'https://app.example'); assert.equal((await call('GET', '/v1/content', { headers: { origin: 'https://evil.example' } })).headers['access-control-allow-origin'], undefined);
   assert.deepEqual((await call('GET', '/v1/nope')).json, { error: 'not_found' }); assert.equal((await call('POST', '/v1/auth/login', { raw: Buffer.from('{bad'), headers: { 'content-type': 'application/json' } })).status, 400);
+});
+test('the first Super Admin can be made at start-up, once only', async () => {
+  assert.equal(await firstSuperAdmin(db, undefined, 'long enough 1'), false); await assert.rejects(firstSuperAdmin(db, 'first@example.com', 'short'));
+  assert.equal(await firstSuperAdmin(db, 'first@example.com', 'long enough 1'), true); assert.equal(await firstSuperAdmin(db, 'second@example.com', 'long enough 1'), false);
+  const r = await db.query(`SELECT email FROM users WHERE role = 'super_admin'`); assert.deepEqual(r.rows, [{ email: 'first@example.com' }]);
+  assert.equal((await call('POST', '/v1/auth/login', { body: { email: 'first@example.com', password: 'long enough 1' } })).status, 200);
+});
+test('a forged X-Forwarded-For does not hide the client behind counted proxies', async () => {
+  const two = await buildApp({ ...config, trustProxy: 2 }, db); two.get('/ip', async (r) => r.ip);
+  const r = await two.inject({ url: '/ip', remoteAddress: '10.0.0.1', headers: { 'x-forwarded-for': '1.1.1.1, 203.0.113.9, 10.0.0.2' } }); assert.equal(r.body, '203.0.113.9'); await two.close();
 });

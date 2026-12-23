@@ -26,7 +26,7 @@ const RANK: Record<Role, number> = { user: 0, admin: 1, super_admin: 2 };
 export const strict = (max = 10) => ({ config: { rateLimit: { max, timeWindow: '1 minute' } } });
 
 export async function buildApp(config: Config, db: Db, opts: { mail?: Mailer | null; logger?: boolean; rateLimit?: boolean } = {}) {
-  const app = Fastify({ trustProxy: config.trustProxy, bodyLimit: 64 * 1024, logger: opts.logger ? { redact: ['req.headers.authorization', 'req.headers.cookie'] } : false, routerOptions: { maxParamLength: 1300 } });
+  const app = Fastify({ trustProxy: typeof config.trustProxy === 'number' ? (_a: string, hop: number) => hop < (config.trustProxy as number) : config.trustProxy, bodyLimit: 64 * 1024, logger: opts.logger ? { redact: ['req.headers.authorization', 'req.headers.cookie'] } : false, routerOptions: { maxParamLength: 1300 } });
   const tokens = new Tokens(config.jwtSecret);
   app.decorate('ctx', {
     db, config, tokens, mail: opts.mail !== undefined ? opts.mail : createMailer(config),

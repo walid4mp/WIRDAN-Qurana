@@ -173,7 +173,9 @@ for i,l in enumerate(x for x in open(os.path.join(HERE,'quiz.txt'),encoding='utf
         elif r[0] in 'bm':
             n,ph=r[2:].split('~'); n=re.sub('([a-z])$',r' \1',n)
             if not any(nz(ph) in nz((x[1] or '')+' '+x[2]) for x in rows(BOOK[r[0]],n)): die('citation '+r)
-    if f[2]=='t': f[7:8]=[]; o=None; ans=f[7]=='T'; ex=f[8:11]
+    if f[2]=='t':
+        if f[7] not in ('T','F'): die(f'true-false answer {l}')
+        o=None; ans=f[7]=='T'; ex=f[8:11]
     else:
         o=[p.split('/') for p in f[7].split(';')]; ans=0; ex=f[8:11]
         if [len(p) for p in o]!=[3]*4: die(f'options {l}')

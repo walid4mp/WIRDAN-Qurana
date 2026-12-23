@@ -20,8 +20,8 @@ export const SKY: Record<Prayer, { g: [string, string, string]; ink: string; sof
 };
 const STARS = [[30, 20, 1.2], [78, 48, 0.8], [120, 16, 1], [168, 60, 0.7], [205, 26, 1.3], [250, 44, 0.8], [292, 14, 1], [330, 58, 1.1], [368, 28, 0.8], [52, 80, 0.7], [146, 92, 0.8], [310, 96, 0.9]];
 /** Horseshoe-arched arcade with a square Maghrebi minaret. */
-export function Mosque({ wall, lit, height = 118 }: { wall: string; lit: string; height?: number }) {
-  const arch = (x: number, w = 20, y = 160) => `M${x} ${y}v-24a${w * 0.62} ${w * 0.62} 0 1 1 ${w} 0v24z`;
+export function Mosque({ wall, lit, height = 118 }: { wall: string; lit: string; height?: number | `${number}%` }) {
+  const arch = (x: number, w = 20, y = 160) => `M${x} ${y}v-20a${w * 0.53} ${w * 0.55} 0 1 1 ${w} 0v20z`;
   return <Svg width="100%" height={height} viewBox="0 0 400 160" preserveAspectRatio="xMidYMax slice">
     <G fill={wall}>
       <Path d="M306 160V46h34v114z" /><Path d="M303 46v-7h5v-5h6v5h6v-5h6v5h6v-5h6v5h5v7z" /><Path d="M314 34V16h18v18z" /><Path d="M313 16c0-7 6-8 10-14c4 6 10 7 10 14z" /><Rect x={322.2} y={-8} width={1.6} height={12} />
@@ -36,7 +36,7 @@ export function Mosque({ wall, lit, height = 118 }: { wall: string; lit: string;
 export function Sky({ p, progress, children, art = true }: { p: Prayer; progress: number; children: ReactNode; art?: boolean }) {
   const s = SKY[p]; const x = 40 + 320 * progress; const y = 110 - Math.sin(progress * Math.PI) * 78;
   return <LinearGradient colors={s.g} locations={[0, 0.55, 1]} style={{ overflow: 'hidden' }}>
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}><Lattice color={s.ink} opacity={0.055} size={84} />{art ? <Svg width="100%" height="100%" viewBox="0 0 400 200" preserveAspectRatio="xMidYMin slice" style={StyleSheet.absoluteFill}>{s.night ? STARS.map(([a, b, r], i) => <Circle key={i} cx={a} cy={b} r={r} fill="#FFFBEF" opacity={0.75} />) : null}<Circle cx={x} cy={y} r={s.night ? 12 : 30} fill="#F5DC9A" opacity={s.night ? 0.12 : 0.14} /><Circle cx={x} cy={y} r={s.night ? 8 : 15} fill="#F7E3AE" opacity={0.75} /></Svg> : null}</View>
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}><Lattice color={s.ink} opacity={0.055} size={84} />{art ? <Svg width="100%" height="100%" viewBox="0 0 400 200" preserveAspectRatio="xMidYMin slice" style={StyleSheet.absoluteFill}>{s.night ? STARS.map(([a, b, r], i) => <Circle key={i} cx={a} cy={b} r={r} fill="#FFFBEF" opacity={0.75} />) : null}<Circle cx={x} cy={y} r={s.night ? 12 : 30} fill="#F5DC9A" opacity={s.night ? 0.12 : 0.14} /><Circle cx={x} cy={y} r={s.night ? 8 : 13} fill="#F7E3AE" opacity={s.night ? 0.75 : 0.3} /></Svg> : null}</View>
     {children}<View pointerEvents="none" style={{ marginTop: -14 }}><Mosque wall={s.wall} lit={s.night ? '#E9B95C' : s.g[1]} /></View></LinearGradient>;
 }
 /** Mark: an open mushaf beneath a crescent, inside the khatam star. */

@@ -4,7 +4,7 @@ on:
   push:
     paths: ['apps/mobile/app.json', 'apps/mobile/package-lock.json', '.github/workflows/ios.yml']
   workflow_dispatch:
-permissions: { contents: read }
+permissions: { contents: write }
 concurrency: { group: "ios-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   simulator:
@@ -33,3 +33,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ios-screens, path: shots }
+      - name: Publish the screenshots
+        if: always() && github.event_name != 'pull_request'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          ls shots/*.png || exit 0
+          gh release view test-screens >/dev/null 2>&1 || gh release create test-screens --prerelease --target "$GITHUB_SHA" --title "Test screenshots" --notes "Screenshots taken by the automated emulator and simulator runs. Not an app release."
+          gh release upload test-screens shots/*.png --clobber

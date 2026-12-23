@@ -14,6 +14,12 @@ Results of 23 December 2026, on GitHub Actions.
 
 The live suite checks six verses of each reciter, every adhan and adhkar recording, weather, city search, 168 prayer times in seven cities against AlAdhan (within two minutes; Asr within three) and three Hijri dates. It runs again every Monday.
 
+## Android emulator (Android 14, release APK)
+
+`scripts/android_smoke.py` runs after every Android build and must pass before an APK is published. It goes through the first launch in Arabic, checks right-to-left layout, opens 15 screens, saves a card, restarts offline, and looks for crashes. It then kills the app's process, moves the clock to just before the first alarm Android holds, and waits for the alert.
+
+An earlier run showed the alert 2 seconds after its time with the exact alarm permission, and still missing after 220 seconds without it. Android 14 leaves that permission off, so the first launch now asks for it and the home, alarms and notifications screens keep pointing it out.
+
 ## Not covered
 
 - Physical phones: see the checklist in PUBLISHING.md.

@@ -12,6 +12,7 @@ import { cachedWeather, describe, fetchWeather, type Weather } from '../../lib/w
 import { Sky, SKY } from '../../ui/art';
 import { AyahBlock, InboxButton, NoLocation, useCurrentPrayer } from '../../ui/content';
 import { useFmt, useRamadan } from '../../ui/hooks';
+import { ExactPrompt } from '../../ui/exact';
 import { Ar, Bar, Btn, Group, Icon, IconBtn, Press, Ring, Row, st, T } from '../../ui/kit';
 import { useTheme } from '../../ui/theme';
 
@@ -45,6 +46,7 @@ export default function Home() {
     </View></Sky>
     <View style={[st.column, { paddingTop: 22, gap: 30 }]}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>{SALAHS.map((x) => { const on = !!s.prayerLog[key]?.[x]; const due = !p || +now >= +p.today[x]; return <Press key={x} role="checkbox" checked={on} disabled={!due && !on} label={`${L('صلّيت', 'Prié', 'Prayed')} ${P(PRAYER_NAMES[x])}`} onPress={() => s.togglePrayer(key, x)} style={{ alignItems: 'center', gap: 2, minWidth: 56 }}><Icon n={on ? 'check-decagram' : 'decagram-outline'} s={32} c={on ? 'primary' : due ? 'goldInk' : 'faint'} /><T v="smallM">{P(PRAYER_NAMES[x])}</T>{p ? <T v="small" c="soft">{f.time(p.today[x])}</T> : null}</Press>; })}</View>
+      {s.settings.notifications ? <ExactPrompt /> : null}
       {ram.active || (ram.daysUntil > 0 && ram.daysUntil <= 60) ? <Row last chevron icon="moon-waning-crescent" title={ram.active ? `${L('رمضان، اليوم', 'Ramadan, jour', 'Ramadan, day')} ${N(ram.day)}` : `${L('بقي على رمضان', 'Avant Ramadan :', 'Until Ramadan:')} ${N(ram.daysUntil)} ${L('يوماً', 'jours', 'days')}`} sub={ram.active ? L('الإفطار والإمساكية ومتابعة الصيام', 'Iftar, calendrier et suivi du jeûne', 'Iftar, timetable and fasting log') : L('تقديري حسب تقويم أم القرى', 'Estimation selon Oum al-Qoura', 'Estimated from Umm al-Qura')} onPress={() => r.push('/ramadan')} /> : null}
       {morning || evening ? <Btn icon={morning ? 'weather-sunset-up' : 'weather-sunset-down'} kind="soft" title={morning ? L('أذكار الصباح', 'Adhkar du matin', 'Morning adhkar') : L('أذكار المساء', 'Adhkar du soir', 'Evening adhkar')} onPress={() => r.push(morning ? '/adhkar/morning' : '/adhkar/evening')} /> : null}
       <AyahBlock i={dailyAyah(key)} title={L('آية اليوم', 'Verset du jour', 'Verse of the day')} />

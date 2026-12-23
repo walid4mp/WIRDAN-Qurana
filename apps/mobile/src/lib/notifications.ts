@@ -42,6 +42,8 @@ export async function permission(ask: boolean) {
   if (!p.granted && ask && p.canAskAgain) { await channels(); p = await Notifications.requestPermissionsAsync(); }
   return p.granted;
 }
+export async function exactAllowed() { if (Platform.OS !== 'android') return true; return (await Notifications.getExactAlarmPermissionsAsync().catch(() => ({ granted: true }))).granted; }
+export const requestExact = () => Notifications.requestExactAlarmPermissionsAsync();
 let running: Promise<number> | null = null; let again = false;
 /** Rebuilds every scheduled notification. Calls are serialised; a call during a run triggers one more run. */
 export function reschedule(): Promise<number> {

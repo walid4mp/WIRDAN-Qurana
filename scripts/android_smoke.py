@@ -40,16 +40,19 @@ for _ in range(20):
 adb('install', '-r', apk); sh('settings put system time_12_24 24'); sh('cmd alarm set-timezone Africa/Algiers'); adb('logcat', '-c'); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); time.sleep(8); shot('first-launch')
 tap('العربية', 60, True); time.sleep(8); shot('arabic'); b = need('العربية', 40, True); width = int(re.search(r'(\d+)x', sh('wm size')).group(1)); check(bool(b) and b[2] > width * 0.7, 'Arabic text starts on the right after choosing Arabic')
 tap('متابعة', exact=True); shot('city'); tap('الجزائر', exact=True); tap('تفعيل التنبيهات', exact=True); time.sleep(3); shot('permission')
-if find('Allow', 6, True): tap('Allow', exact=True)
-need('الصلاة القادمة', 90); time.sleep(3); shot('home-ar'); tabs = {t: find(t, 5, True) for t in ('الرئيسية', 'المزيد')}; check(all(tabs.values()) and tabs['الرئيسية'][0] > tabs['المزيد'][0], 'tab bar runs right to left')
+if find('Allow', 10, True): tap('Allow', exact=True)
+# Android 14 leaves exact alarms off, so the first launch must lead to the system switch and notice the change on return.
+def allowed(): return 'allow' in sh(f'appops get {PKG} SCHEDULE_EXACT_ALARM')
+print('exact alarms before:', sh(f'appops get {PKG} SCHEDULE_EXACT_ALARM').strip()); shot('exact-step'); tap('السماح بالمنبهات الدقيقة', 30, True); time.sleep(3); shot('exact-system-page'); tap('Allow setting alarms and reminders', 20); time.sleep(2); check(allowed(), 'the first launch leads to the exact alarm permission'); sh('input keyevent BACK'); time.sleep(6)
+shot('home-ar'); go('more'); need('الختمة', 60, True); tabs = {t: find(t, 5, True) for t in ('الرئيسية', 'المزيد')}; check(all(tabs.values()) and tabs['الرئيسية'][0] > tabs['المزيد'][0], 'tab bar runs right to left')
 time.sleep(6); alarms = sh('dumpsys alarm'); count = len(re.findall(rf'Alarm\{{.*{re.escape(PKG)}', alarms)); print('alarm entries', count); check(PKG in alarms and count > 5, 'prayer alerts are registered with Android'); (out / 'alarms.txt').write_text('\n'.join(l for l in alarms.splitlines() if PKG in l)[:20000]); (out / 'channels.txt').write_text(sh(f'dumpsys notification | grep -A3 "{PKG}"')[:20000])
 for path, text, name in [('quran', 'الفاتحة', 'quran-ar'), ('reader/2?a=255', 'البقرة', 'reader-ar'), ('adhkar/morning', 'الصباح', 'adhkar-ar'), ('prayer', 'الفجر', 'prayer-ar'), ('ramadan', 'رمضان', 'ramadan-ar'), ('gallery', 'المعرض', 'gallery-ar'), ('card?a=262', 'حفظ', 'card-ar'), ('quiz', 'المسابقات', 'quiz-ar'), ('challenges', 'التحديات', 'challenges-ar'), ('weather', 'الطقس', 'weather-ar'), ('alarms', 'المنبه', 'alarms-ar'), ('notifications', 'التنبيهات', 'notifications-ar'), ('timetable', 'العشاء', 'timetable-ar'), ('settings', 'الإعدادات', 'settings-ar'), ('more', 'المزيد', 'more-ar')]: go(path); need(text, 15); shot(name)
 go('card?a=262'); tap('حفظ', exact=True); time.sleep(4); shot('card-saved'); check('WIRDAN' in sh('ls -R /sdcard/Pictures /sdcard/DCIM').upper() or bool(re.search(r'\.(png|jpg)', sh('ls -R /sdcard/Pictures /sdcard/DCIM'))), 'designed card is saved to the photo library')
-sh('cmd connectivity airplane-mode enable'); sh(f'am force-stop {PKG}'); time.sleep(1); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); check(bool(need('الصلاة القادمة', 40)), 'opens offline after a restart, still in Arabic'); shot('offline-restart'); go('reader/36'); need('يس', 15); shot('offline-reader'); sh('cmd connectivity airplane-mode disable')
+sh('cmd connectivity airplane-mode enable'); sh(f'am force-stop {PKG}'); time.sleep(1); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); time.sleep(12); shot('offline-home'); go('more'); check(bool(need('الختمة', 40, True)), 'opens offline after a restart, still in Arabic'); shot('offline-restart'); go('reader/36'); need('يس', 15); shot('offline-reader'); sh('cmd connectivity airplane-mode disable')
 # Alerts must appear with the app's process gone. The clock is moved to just before the first alarm Android holds for the app.
 def shown(): return set(re.findall(rf'NotificationRecord\([^:]*: (pkg={re.escape(PKG)} .*?tag=\S+)', sh('dumpsys notification --noredact')))
-def alert(name, exact, limit):
-    sh(f'appops set {PKG} SCHEDULE_EXACT_ALARM ' + ('allow' if exact else 'deny')); time.sleep(2); sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); time.sleep(20)
+def alert(name, limit):
+    sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1'); time.sleep(20)
     now = int(sh('date +%s')); d = sh('dumpsys alarm'); at = sorted(int(x) // 1000 for x in re.findall(rf'origWhen (\d{{13}}) .*{re.escape(PKG)}', d) if int(x) // 1000 > now + 40)
     (out / f'alarms-{name}.txt').write_text('\n'.join(l for l in d.splitlines() if PKG in l or 'exact' in l.lower())[:20000]); print(name, 'alarms held', len(at), flush=True)
     if not at: fails.append(f'{name}: no alarm'); return
@@ -60,6 +63,8 @@ def alert(name, exact, limit):
         hit = shown() - before; time.sleep(2)
     print(name, hit, 'seconds after the due time:', int(sh('date +%s')) - at[0], flush=True); sh('cmd statusbar expand-notifications'); time.sleep(2); shot(name); sh('cmd statusbar collapse'); check(bool(hit), f'{name}: alert shown while the app is closed')
 adb('root', check=False); time.sleep(4); adb('wait-for-device'); sh('settings put global auto_time 0'); sh('cmd connectivity airplane-mode disable')
-alert('alert-exact', True, 70); alert('alert-without-exact-permission', False, 240)
+alert('alert-while-closed', 70)
+# Without the permission Android delays alerts (more than 220 s in one run), so the app must say so and offer the switch.
+sh(f'appops set {PKG} SCHEDULE_EXACT_ALARM deny'); time.sleep(3); go('alarms'); check(bool(need('السماح بالمنبهات الدقيقة', 40, True)), 'a missing exact alarm permission is pointed out'); shot('exact-missing')
 sh('cmd statusbar collapse'); log = adb('logcat', '-d').decode(errors='replace'); (out / 'logcat.txt').write_text('\n'.join(l for l in log.splitlines() if re.search(r'ReactNativeJS|AndroidRuntime|FATAL|ExpoModules|wirdan|expo-notif|NotificationService|AlarmManager', l))[-200000:]); check(f'Process: {PKG}' not in log, 'no crash in the log'); check('ReactNativeJS: Error' not in log, 'no JavaScript error in the log')
 print('\nFAILED:\n' + '\n'.join(fails) if fails else '\nAll emulator checks passed'); sys.exit(bool(fails))

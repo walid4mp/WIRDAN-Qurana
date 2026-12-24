@@ -113,6 +113,11 @@ def alert(name, limit):
     end = time.time() + limit; hit = None
     while time.time() < end and not hit:
         hit = shown() - before; time.sleep(2)
+    # The alert itself must call the adhan, app closed: the system's player for the alarm stream has to be running, and still be after half a minute.
+    if hit:
+        note = sh('dumpsys notification --noredact'); check(bool(re.search(r'alarm-adhan[^\n]*raw/adhan|raw/adhan', note)), f'{name}: the alert carries the adhan recording')
+        def ringing(): return [l.strip() for l in sh('dumpsys audio').splitlines() if 'USAGE_ALARM' in l and 'state:started' in l]
+        first = ringing(); time.sleep(30); later = ringing(); print(name, 'adhan player:', first, later, flush=True); (out / 'adhan-playing.txt').write_text('\n'.join(first + ['-- 30 s later'] + later)); check(bool(first) and bool(later), f'{name}: the adhan is called while the app is closed, and goes on')
     print(name, hit, 'seconds after the due time:', int(sh('date +%s')) - at[0], flush=True); sh('cmd statusbar expand-notifications'); time.sleep(2); shot(name); check(bool(hit), f'{name}: alert shown while the app is closed')
     sh(f'kill -9 $(pidof {PKG})'); time.sleep(1); tap('حان وقت صلاة', 20); time.sleep(15); shot(name + '-opened'); check(bool(need('أذكار بعد الصلاة', 40)), f'{name}: touching the alert opens the adhan screen'); sh('cmd statusbar collapse')
 adb('root', check=False); time.sleep(4); adb('wait-for-device'); sh('settings put global auto_time 0'); sh('cmd connectivity airplane-mode disable')

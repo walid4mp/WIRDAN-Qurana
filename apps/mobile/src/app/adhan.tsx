@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ADHANS } from '../lib/adhans';
 import { cachedFile } from '../lib/downloads';
 import { useI18n } from '../lib/i18n';
-import { playClip, stop, usePlayer } from '../lib/player';
+import { playBundled, playClip, stop, usePlayer } from '../lib/player';
 import { PRAYER_NAMES, type Salah } from '../lib/prayer';
 import { useStore } from '../lib/store';
 import { Sky, SKY } from '../ui/art';
@@ -14,7 +14,7 @@ import { useFmt } from '../ui/hooks';
 import { Btn, Chips, Group, IconBtn, Note, Screen, st, SwitchRow, T, toast } from '../ui/kit';
 export default function Adhan() {
   const { auto } = useLocalSearchParams<{ auto?: string }>(); const { L, P } = useI18n(); const r = useRouter(); const s = useStore(); const f = useFmt(); const ins = useSafeAreaInsets(); const { p, key, now } = useCurrentPrayer(); const clip = usePlayer((x) => x.clip); const err = usePlayer((x) => x.error); const a = ADHANS.find((x) => x.id === s.settings.adhan) ?? ADHANS[0];
-  const start = () => playClip(cachedFile(a.url, a.id)); const close = () => { stop(); if (r.canGoBack()) r.back(); else r.replace('/'); };
+  const start = () => (a.asset ? void playBundled(a.asset) : playClip(cachedFile(a.url!, a.id))); const close = () => { stop(); if (r.canGoBack()) r.back(); else r.replace('/'); };
   useEffect(() => { if (auto === '1' && useStore.getState().settings.adhanAuto) start(); return () => { if (usePlayer.getState().clip) stop(); };   }, []);
   if (!p) return <Screen title={L('الأذان', 'Adhan', 'Adhan')}><NoLocation /></Screen>;
   const cur = p.current; const sky = SKY[cur]; const sal = cur === 'sunrise' ? null : (cur as Salah); const done = !!sal && !!s.prayerLog[key]?.[sal];

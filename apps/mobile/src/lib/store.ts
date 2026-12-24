@@ -6,7 +6,7 @@ import type { Lang } from './i18n';
 import type { Loc, MethodId, PrayerSettings, Salah } from './prayer';
 import { addDays, dayKey, diffDays } from './time';
 
-export type SoundId = 'default' | 'chime' | 'bell' | 'dawn' | 'silent';
+export type SoundId = 'adhan' | 'takbir' | 'default' | 'chime' | 'bell' | 'dawn' | 'silent';
 export interface PrayerNotif { on: boolean; pre: number; sound: SoundId }
 export interface Settings extends PrayerSettings {
   lang: Lang; theme: 'system' | 'light' | 'dark'; easternDigits: boolean; h12: boolean;
@@ -32,7 +32,7 @@ export interface Data {
   xp: number; xpLog: Record<string, number>; xpKeys: Record<string, true>; achievements: Record<string, string>;
   goals: { pages: number; adhkar: number; quiz: number }; pagesLog: Record<string, number>; cards: GalleryCard[]; readInbox: string[];
 }
-const pn = (): PrayerNotif => ({ on: true, pre: 0, sound: 'default' });
+const pn = (): PrayerNotif => ({ on: true, pre: 0, sound: 'adhan' });
 const loc = (() => { try { return getLocales()[0]; } catch { return null; } })();
 const h24 = (() => { try { return getCalendars()[0]?.uses24hourClock ?? true; } catch { return true; } })();
 const lc = loc?.languageCode;
@@ -48,7 +48,7 @@ export const initialData = (): Data => ({
     method: 'MuslimWorldLeague' as MethodId, madhab: 'shafi', highLat: 'auto', adjust: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 }, hijriAdj: 0, customFajr: 18, customIsha: 17,
     notifications: false, prayers: { fajr: pn(), dhuhr: pn(), asr: pn(), maghrib: pn(), isha: pn() },
     adhkarMorning: true, adhkarEvening: true, wird: true, wirdTime: '20:00', motivation: false, ramadanAlerts: true,
-    adhan: 'a1', adhanAuto: true, reciter: 'Alafasy_128kbps', rate: 1, quranFont: 28, readerMode: 'page', readerNight: false, showTranslation: false, translation: lc === 'en' ? 'en' : 'fr', showTranslit: true,
+    adhan: 'local', adhanAuto: true, reciter: 'Alafasy_128kbps', rate: 1, quranFont: 28, readerMode: 'page', readerNight: false, showTranslation: false, translation: lc === 'en' ? 'en' : 'fr', showTranslit: true,
     personalizedAds: null, haptics: true, fitrValue: '', fitrCurrency: '',
   },
   onboarded: false, alarms: DEFAULT_ALARMS, lastRead: null, bookmarks: [], khatmas: [], adhkar: {}, adhkarFav: [], prayerLog: {}, fasting: {}, taraweeh: {},
@@ -67,6 +67,12 @@ export interface Actions {
   startChallenge: (id: string) => void; checkChallenge: (id: string, day: string, total: number) => void; stopChallenge: (id: string) => void;
 }
 export type Store = Data & Actions;
+/** Version 1 announced prayers with the phone's own tone and had no adhan on the device. Tones chosen on purpose are kept. */
+export function upgrade(saved: unknown, from: number): Store {
+  const d = saved as Partial<Data>; const s = d?.settings; if (from >= 2 || !s) return d as Store;
+  const prayers = s.prayers && Object.fromEntries(Object.entries(s.prayers).map(([k, v]) => [k, v.sound === 'default' ? { ...v, sound: 'adhan' } : v]));
+  return { ...d, settings: { ...s, ...(prayers ? { prayers } : {}), adhan: s.adhan === 'a1' ? 'local' : s.adhan } } as Store;
+}
 /** "Today" follows the chosen city, so every daily log agrees with the prayer times on screen. */
 export const todayKey = (): string => dayKey(new Date(), useStore.getState().settings.location?.tz);
 export const TOTAL_PAGES = 604;
@@ -124,7 +130,7 @@ export const useStore = create<Store>()(persist((set, get) => ({
   },
   stopChallenge: (id) => set((s) => { const c = { ...s.challenges }; delete c[id]; return { challenges: c }; }),
 }), {
-  name: 'wirdan-data', version: 1, storage: createJSONStorage(() => AsyncStorage),
+  name: 'wirdan-data', version: 2, migrate: upgrade, storage: createJSONStorage(() => AsyncStorage),
   partialize: (s) => pickData(s) as Store,
   merge: (p, cur) => {
     const saved = (p ?? {}) as Partial<Data>;

@@ -8,7 +8,7 @@ import { useRemote } from '../lib/remote';
 import { ayahUrl, RECITERS } from '../lib/reciters';
 import { outgoing } from '../lib/sync';
 import { plan } from '../lib/schedule';
-import { initialData, khatmaPlan, levelOf, pickData, sanitizeData, streak, todayKey, TOTAL_PAGES, useStore, type Khatma } from '../lib/store';
+import { initialData, khatmaPlan, levelOf, pickData, upgrade, sanitizeData, streak, todayKey, TOTAL_PAGES, useStore, type Khatma } from '../lib/store';
 import { mergeData } from '../lib/sync';
 import { addDays } from '../lib/time';
 import { parseWeather } from '../lib/weather';
@@ -36,6 +36,16 @@ describe('quiz', () => {
 describe('notifications', () => {
   const now = new Date('2026-12-23T04:00:00Z'); const base = () => { const d = initialData(); d.settings = { ...d.settings, location: algiers, method: 'Algeria', notifications: true, lang: 'ar' }; return d; };
   test('five prayers a day at the exact time, sorted and unique', () => { const d = base(); const p = plan(d, now, 3); const pr = p.filter((x) => x.id.startsWith('p-')); expect(pr).toHaveLength(15); expect(+pr[0].at).toBe(+timesFor('2026-12-23', algiers, d.settings).fajr); expect(new Set(p.map((x) => x.id)).size).toBe(p.length); expect([...p].sort((a, b) => +a.at - +b.at)).toEqual(p); expect(pr.find((x) => x.id === 'p-2026-12-25-dhuhr')!.title).toContain('الجمعة'); expect(pr.every((x) => x.exact)).toBe(true); });
+  test('prayers are announced with the adhan, and old saves are moved to it once', () => {
+    const d = base(); expect(plan(d, now, 1).filter((x) => x.id.startsWith('p-')).every((x) => x.sound === 'adhan')).toBe(true);
+    const old = pickData(S()); old.settings = { ...old.settings, adhan: 'a1', prayers: { ...d.settings.prayers, fajr: { on: true, pre: 10, sound: 'default' }, asr: { on: true, pre: 0, sound: 'silent' } } };
+    const up = upgrade(old, 1).settings; expect(up.prayers.fajr).toEqual({ on: true, pre: 10, sound: 'adhan' }); expect(up.prayers.asr.sound).toBe('silent'); expect(up.adhan).toBe('local');
+    expect(upgrade(old, 2).settings.prayers.fajr.sound).toBe('default'); expect(upgrade({}, 1)).toEqual({});
+  });
+  test('every alert sound is packed with the app', () => {
+    const { existsSync } = jest.requireActual('fs'); const listed: string[] = jest.requireActual('../../app.json').expo.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-notifications')[1].sounds;
+    for (const f of ['adhan.mp3', 'takbir.wav', 'chime.wav', 'bell.wav', 'dawn.wav']) { expect(listed).toContain(`./assets/sounds/${f}`); expect(existsSync(`${__dirname}/../../assets/sounds/${f}`)).toBe(true); }
+  });
   test('per-prayer switch, pre-alert and sound', () => { const d = base(); d.settings.prayers = { ...d.settings.prayers, asr: { on: false, pre: 10, sound: 'bell' }, isha: { on: true, pre: 15, sound: 'bell' } }; const p = plan(d, now, 1); expect(p.some((x) => x.id.endsWith('asr'))).toBe(false); const i = p.find((x) => x.id === 'p-2026-12-23-isha')!, q = p.find((x) => x.id === 'q-2026-12-23-isha')!; expect(+i.at - +q.at).toBe(15 * 6e4); expect(i.sound).toBe('bell'); });
   test('nothing when off, alarms still ring, days respected', () => { const d = base(); d.settings.notifications = false; expect(plan(d, now, 7)).toEqual([]); d.alarms = d.alarms.map((a) => ({ ...a, on: a.id === 'fajr' || a.id === 'quran', days: a.id === 'quran' ? [5] : [] })); const p = plan(d, now, 7); expect(p.filter((x) => x.id.startsWith('a-fajr'))).toHaveLength(7); const q = p.filter((x) => x.id.startsWith('a-quran')); expect(q).toHaveLength(1); expect(q[0].at.getDay()).toBe(5); });
   test('imsak alert only inside Ramadan', () => { const d = base(); expect(plan(d, now, 5).some((x) => x.id.startsWith('im-'))).toBe(false); expect(plan(d, new Date('2027-02-10T00:00:00Z'), 5).filter((x) => x.id.startsWith('im-'))).toHaveLength(5); });

@@ -1,3 +1,4 @@
+import { Asset } from 'expo-asset';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { create } from 'zustand';
 import { localAyah } from './downloads';
@@ -50,4 +51,10 @@ export function setRepeat(repeat: number) { usePlayer.setState({ repeat, left: r
 export function setRate(rate: number) { useStore.getState().setSettings({ rate }); player?.setPlaybackRate(rate); }
 /** One-off audio: a dhikr recording or an alert preview. */
 export function playClip(uri: string) { stop(); usePlayer.setState({ clip: uri }); load(uri); }
+/** A sound that ships with the app. It is copied out of the package first: the player opens files, not packed resources. */
+export async function playBundled(asset: number) {
+  stop(); usePlayer.setState({ clip: `asset:${asset}` }); const a = Asset.fromModule(asset);
+  try { await a.downloadAsync(); } catch { /* the address below still works where the file is served */ }
+  if (usePlayer.getState().clip === `asset:${asset}`) playClip(a.localUri ?? a.uri);
+}
 export const currentAyah = (s: PlayerState) => (s.pos >= 0 ? s.queue[s.pos] : undefined);

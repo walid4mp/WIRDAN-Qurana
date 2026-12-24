@@ -15,6 +15,7 @@ No verse, hadith or tafsir was written or completed by AI. `content/build.py` ta
 
 - **No scholar has reviewed the app.** Before a public launch have a qualified person review at least the quiz wording and explanations, the adhkar grades, and questions whose source is a sirah or fiqh book: those citations are not machine-verified.
 - Adhkar and hadith have no trusted French translation in the datasets used, so French shows the English one.
-- Licences: recheck each source's terms for commercial use before adding ads or paid features. Recitations and adhans are streamed from EveryAyah, Hisn al-Muslim and AlAdhan, not redistributed; ask them before heavy use.
+- Licences: recheck each source's terms for commercial use before adding ads or paid features. Recitations and the optional adhans are streamed from EveryAyah, Hisn al-Muslim and AlAdhan, not redistributed; ask them before heavy use.
+- The built-in adhan (`assets/sounds/adhan.mp3`, opening takbirs in `takbir.wav`) is [Beautiful adhan.ogg](https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg) by Adam-synagda, uploaded as own work under CC0. Its fifteen phrases were checked for order and completeness with speech recognition only. It has no «الصلاة خير من النوم», so Fajr uses the general adhan until a Fajr recording with a clear licence is supplied.
 
 Rebuild: `content/fetch.sh <dir>` then `python3 content/build.py <dir>`. The build stops on any mismatch.

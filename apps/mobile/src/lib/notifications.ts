@@ -7,8 +7,11 @@ import { translate } from './i18n';
 import { useStore, type SoundId } from './store';
 
 export const supported = Platform.OS !== 'web';
-const FILES: Record<SoundId, string | null> = { default: 'default', chime: 'chime.wav', bell: 'bell.wav', dawn: 'dawn.wav', silent: null };
+const FILES: Record<SoundId, string | null> = { adhan: Platform.OS === 'ios' ? 'takbir.wav' : 'adhan.mp3', takbir: 'takbir.wav', default: 'default', chime: 'chime.wav', bell: 'bell.wav', dawn: 'dawn.wav', silent: null };
 export const SOUNDS: { id: SoundId; n: readonly [string, string, string]; asset?: number }[] = [
+  // iOS plays at most 30 seconds of an alert's sound, so there the full adhan starts once the alert is opened.
+  { id: 'adhan', n: ['الأذان', 'Adhan', 'Adhan'], asset: require('../../assets/sounds/adhan.mp3') },
+  { id: 'takbir', n: ['التكبيرات الأولى (30 ثانية)', 'Premiers takbirs (30 s)', 'Opening takbirs (30 s)'], asset: require('../../assets/sounds/takbir.wav') },
   { id: 'default', n: ['نغمة الجهاز', 'Son du téléphone', 'Device sound'] },
   { id: 'chime', n: ['رنين هادئ', 'Carillon doux', 'Soft chime'], asset: require('../../assets/sounds/chime.wav') },
   { id: 'bell', n: ['جرس', 'Cloche', 'Bell'], asset: require('../../assets/sounds/bell.wav') },
@@ -74,10 +77,10 @@ export function reschedule(): Promise<number> {
   return running;
 }
 export async function scheduledCount() { return supported ? (await Notifications.getAllScheduledNotificationsAsync()).length : 0; }
-export async function testNotification() {
+export async function testNotification(sound: SoundId = 'adhan') {
   if (!(await permission(true))) return false;
   await channels(); const { lang } = useStore.getState().settings;
-  await Notifications.scheduleNotificationAsync({ content: { title: 'WIRDAN | Qurana', body: translate(lang, 'التنبيهات تعمل بنجاح', 'Les notifications fonctionnent', 'Notifications are working'), sound: 'chime.wav' }, trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: 'alarm-chime' } });
+  await Notifications.scheduleNotificationAsync({ content: { title: 'WIRDAN | Qurana', body: translate(lang, 'التنبيهات تعمل بنجاح', 'Les notifications fonctionnent', 'Notifications are working'), sound: FILES[sound] ?? false }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(Date.now() + 5000), channelId: `alarm-${sound}`, delivery: 'alarmClock' } });
   return true;
 }
 export async function startBackground() {

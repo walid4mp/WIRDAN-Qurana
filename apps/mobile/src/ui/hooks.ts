@@ -1,10 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { hijri, HIJRI_MONTHS, ramadanInfo } from '../lib/hijri';
 import { useI18n } from '../lib/i18n';
+import { mushafOf } from '../lib/mushaf';
+import { activeRiwaya } from '../lib/riwaya';
+import { recitersNow } from '../lib/player';
+import { useRemote } from '../lib/remote';
 import { prayerState } from '../lib/prayer';
 import { useStore } from '../lib/store';
 import { clock, dayKey, MONTHS, parseKey, weekday, WEEKDAYS } from '../lib/time';
 
+export const useRiwaya = () => useStore((s) => activeRiwaya(s.settings));
+/** The mushaf in use. Every verse shown, numbered or played comes from this one object. */
+export const useMushaf = () => mushafOf(useRiwaya());
+/** Reciters of the riwaya in use, kept current while the lists or the choice change. */
+export const useReciters = () => { useRiwaya(); useRemote((s) => s.reciters); useStore((s) => s.settings.reciter); useStore((s) => s.settings.reciterWarsh); return recitersNow(); };
 export function useNow(ms = 1000) { const [n, set] = useState(() => new Date()); useEffect(() => { const t = setInterval(() => set(new Date()), ms); return () => clearInterval(t); }, [ms]); return n; }
 export function useDay() { const tz = useStore((s) => s.settings.location?.tz); const now = useNow(20000); return dayKey(now, tz); }
 export function usePrayer(now: Date) {

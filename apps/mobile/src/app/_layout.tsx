@@ -14,6 +14,8 @@ import { levelOf, streak, todayKey, useStore } from '../lib/store';
 import { syncNow, watchForSync } from '../lib/sync';
 import { useI18n } from '../lib/i18n';
 import { Btn, Dir, Overlays, T, toast } from '../ui/kit';
+import { stop } from '../lib/player';
+import { activeRiwaya } from '../lib/riwaya';
 import { MiniPlayer } from '../ui/player';
 import { useTheme } from '../ui/theme';
 
@@ -42,15 +44,18 @@ function useServices(ready: boolean) {
       if (s.settings !== p.settings || s.alarms !== p.alarms || s.khatmas !== p.khatmas) { clearTimeout(t); t = setTimeout(() => void reschedule(), 1200); }
       if (s.xp !== p.xp || s.fasting !== p.fasting || s.quiz !== p.quiz) setTimeout(checkAchievements, 0);
     });
+    // One mushaf at a time: when it changes, the recitation of the other one stops and running khatmas move to matching pages.
+    useStore.getState().alignKhatmas(); const e = useStore.subscribe((s, p) => { if (s.settings !== p.settings && activeRiwaya(s.settings) !== activeRiwaya(p.settings)) { stop(); s.alignKhatmas(); } });
     const b = watchForSync();
     const c = AppState.addEventListener('change', (st) => { if (st === 'active') { void reschedule(); void syncNow().catch(() => {}); void loadRemote(); } else if (st === 'background') void flushUsage(); });
     const d = onOpen((u) => { if (/^\/[\w/-]*(\?auto=1)?$/.test(u)) router.push(u as '/'); });
-    return () => { clearTimeout(t); a(); b(); c.remove(); d(); };
+    return () => { clearTimeout(t); a(); e(); b(); c.remove(); d(); };
   }, [ready, router]);
 }
 export default function Layout() {
   const [fonts, fontError] = useFonts({
     AmiriQuran: require('@expo-google-fonts/amiri-quran/400Regular/AmiriQuran_400Regular.ttf'), Amiri: require('@expo-google-fonts/amiri/400Regular/Amiri_400Regular.ttf'), AmiriB: require('@expo-google-fonts/amiri/700Bold/Amiri_700Bold.ttf'),
+    Warsh: require('../../assets/fonts/uthmanic_warsh_v21.ttf'),
     Head: require('@expo-google-fonts/el-messiri/600SemiBold/ElMessiri_600SemiBold.ttf'), HeadB: require('@expo-google-fonts/el-messiri/700Bold/ElMessiri_700Bold.ttf'),
     Body: require('@expo-google-fonts/ibm-plex-sans-arabic/400Regular/IBMPlexSansArabic_400Regular.ttf'), BodyM: require('@expo-google-fonts/ibm-plex-sans-arabic/500Medium/IBMPlexSansArabic_500Medium.ttf'), BodyB: require('@expo-google-fonts/ibm-plex-sans-arabic/600SemiBold/IBMPlexSansArabic_600SemiBold.ttf'),
   });

@@ -1,0 +1,51 @@
+{
+ "hafs": {
+  "name": [
+   "حفص عن عاصم",
+   "Hafs ‘an ‘Asim",
+   "Hafs ‘an ‘Asim"
+  ],
+  "file": "quran.json",
+  "verses": 6236,
+  "count": [
+   "العدّ الكوفي",
+   "Décompte de Koufa",
+   "Kufan count"
+  ],
+  "source": [
+   "QuranEnc، وطوبق حرفياً مع نص Tanzil",
+   "QuranEnc, comparé lettre à lettre au texte Tanzil",
+   "QuranEnc, compared letter by letter with the Tanzil text"
+  ],
+  "url": "https://quranenc.com",
+  "approved": true
+ },
+ "warsh": {
+  "name": [
+   "ورش عن نافع",
+   "Warsh ‘an Nafi‘",
+   "Warsh ‘an Nafi‘"
+  ],
+  "file": "warsh.json",
+  "verses": 6214,
+  "count": [
+   "عدّ المدني الأخير",
+   "Dernier décompte de Médine",
+   "Later Madinan count"
+  ],
+  "source": [
+   "مجمع الملك فهد لطباعة المصحف الشريف، الإصدار 2.1 (2022)، وطوبق مع نسخته الموقّعة رقمياً",
+   "Complexe du Roi Fahd, version 2.1 (2022), comparée à son exemplaire signé numériquement",
+   "King Fahd Complex, version 2.1 (2022), matched with its digitally signed copy"
+  ],
+  "url": "https://qurancomplex.gov.sa",
+  "approved": false,
+  "countries": [
+   "DZ",
+   "MA",
+   "TN",
+   "LY",
+   "MR"
+  ]
+ }
+}

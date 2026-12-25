@@ -4,7 +4,8 @@ import { HttpError, parse, strict, type Me } from '../app.ts';
 import { BUNDLED_IDS, bundled, QUESTIONS } from '../bank.ts';
 import type { Q } from '../db.ts';
 import { tx } from '../db.ts';
-import { ads, itemId, KINDS, type Kind } from '../schemas.ts';
+import { DEFAULT_COUNTRIES, riwayat, saveRiwayat, TEXTS, textSha } from '../riwayat.ts';
+import { ads, approval, countries, itemId, KINDS, type Kind } from '../schemas.ts';
 import { issueResetCode, verifyPassword } from '../security.ts';
 import { guardLastSuper, reject, runDeletion } from '../deletion.ts';
 import { checkLogin } from './account.ts';
@@ -57,6 +58,7 @@ export default async function (app: FastifyInstance) {
     });
     a.put('/content/:kind/:id', { bodyLimit: 512 * 1024 }, async (req) => {
       const p = parse(z.object({ kind, id: itemId }), req.params); const b = parse(z.object({ data: z.unknown(), published: z.boolean() }), req.body); const data = parse(KINDS[p.kind] as z.ZodType<object>, b.data);
+      if (p.kind === 'reciter' && b.published && !('verified' in data)) throw new HttpError(409, 'not_verified');
       return tx(db, async (c) => { const old = (await c.query('SELECT published FROM content WHERE kind = $1 AND id = $2', [p.kind, p.id])).rows[0]; await c.query(`INSERT INTO content (kind, id, data, published, published_at, updated_by) VALUES ($1,$2,$3,$4, CASE WHEN $4 THEN now() END, $5) ON CONFLICT (kind, id) DO UPDATE SET data = excluded.data, published = excluded.published, published_at = coalesce(content.published_at, excluded.published_at), updated_at = now(), updated_by = excluded.updated_by`, [p.kind, p.id, JSON.stringify(data), b.published, req.me.id]); await audit(c, req, `${p.kind}.${old ? 'update' : 'create'}`, p.id, { published: b.published }); return { id: p.id }; });
     });
     a.delete('/content/:kind/:id', async (req, rep) => { const p = parse(z.object({ kind, id: itemId }), req.params); await tx(db, async (c) => { if (!(await c.query('DELETE FROM content WHERE kind = $1 AND id = $2', [p.kind, p.id])).rowCount) throw new HttpError(404, 'not_found'); await audit(c, req, `${p.kind}.delete`, p.id); }); return rep.code(204).send(); });
@@ -65,6 +67,11 @@ export default async function (app: FastifyInstance) {
 
     a.get('/ads', async () => (await db.query(`SELECT value FROM settings WHERE key = 'ads'`)).rows[0].value);
     a.put('/ads', { ...strict(), ...superOnly }, async (req) => { const b = parse(z.object({ ads, password: z.string().max(200) }), req.body); await confirm(req, b.password); return tx(db, async (c) => { await c.query(`UPDATE settings SET value = $1, updated_at = now() WHERE key = 'ads'`, [JSON.stringify(b.ads)]); await audit(c, req, 'ads.update', 'ads', { enabled: b.ads.enabled, testMode: b.ads.testMode }); return b.ads; }); });
+    a.get('/riwayat', async () => { const s = await riwayat(db); const show = (id: 'hafs' | 'warsh') => { const sha = textSha(id); const ok = id === 'warsh' ? s.approvals.warsh : undefined; return { ...TEXTS[id], sha, approval: ok?.sha === sha ? ok : null }; }; return { texts: { hafs: show('hafs'), warsh: show('warsh') }, countries: s.countries, defaults: DEFAULT_COUNTRIES }; });
+    a.put('/riwayat/countries', { ...strict(), ...superOnly }, async (req, rep) => { const b = parse(z.object({ countries, password: z.string().max(200) }).strict(), req.body); await confirm(req, b.password); await tx(db, async (c) => { await saveRiwayat(c, { ...(await riwayat(c)), countries: b.countries }); await audit(c, req, 'riwaya.countries', 'warsh', { countries: b.countries.join(' ') }); }); return rep.code(204).send(); });
+    /** The only way to show a new Quran text to users: a Super Admin, the password, the reviewer's name, and the exact fingerprint that was reviewed. */
+    a.post('/riwayat/warsh/approve', { ...strict(), ...superOnly }, async (req, rep) => { const { password, ...b } = parse(approval, req.body); await confirm(req, password); if (b.sha !== textSha('warsh')) throw new HttpError(409, 'text_changed'); await tx(db, async (c) => { await saveRiwayat(c, { ...(await riwayat(c)), approvals: { warsh: { ...b, at: new Date().toISOString(), by: req.me.id } } }); await audit(c, req, 'riwaya.approve', 'warsh', b); }); return rep.code(204).send(); });
+    a.post('/riwayat/warsh/revoke', { ...strict(), ...superOnly }, async (req, rep) => { const b = parse(z.object({ password: z.string().max(200) }).strict(), req.body); await confirm(req, b.password); await tx(db, async (c) => { await saveRiwayat(c, { ...(await riwayat(c)), approvals: {} }); await audit(c, req, 'riwaya.revoke', 'warsh'); }); return rep.code(204).send(); });
     a.get('/errors', async () => ({ rows: (await db.query('SELECT id, source, message, stack, screen, count, resolved, first_seen, last_seen FROM app_errors ORDER BY resolved, last_seen DESC LIMIT 200')).rows }));
     a.post('/errors/:id', async (req, rep) => { const b = parse(z.object({ resolved: z.boolean() }), req.body); const id = parse(z.uuid(), (req.params as any).id); if (!(await db.query('UPDATE app_errors SET resolved = $2 WHERE id = $1', [id, b.resolved])).rowCount) throw new HttpError(404, 'not_found'); await audit(db, req, b.resolved ? 'error.resolve' : 'error.reopen', id); return rep.code(204).send(); });
     a.get('/audit', superOnly, async (req) => { const q = parse(page, req.query); const r = await db.query(`SELECT id, at, actor_email, action, target, detail, ip, count(*) OVER ()::int total FROM audit_log ORDER BY id DESC LIMIT ${SIZE} OFFSET $1`, [(q.page - 1) * SIZE]); return { total: r.rows[0]?.total ?? 0, size: SIZE, rows: r.rows.map(({ total: _t, ...x }) => x) }; });

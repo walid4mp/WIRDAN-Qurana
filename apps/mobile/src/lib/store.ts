@@ -3,12 +3,16 @@ import { getCalendars, getLocales } from 'expo-localization';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Lang } from './i18n';
+import { convertPages, mushafOf } from './mushaf';
 import type { Loc, MethodId, PrayerSettings, Salah } from './prayer';
+import { activeRiwaya, type Riwaya, type RiwayaSettings } from './riwaya';
 import { addDays, dayKey, diffDays } from './time';
 
 export type SoundId = 'adhan' | 'takbir' | 'default' | 'chime' | 'bell' | 'dawn' | 'silent';
 export interface PrayerNotif { on: boolean; pre: number; sound: SoundId }
-export interface Settings extends PrayerSettings {
+export interface Settings extends PrayerSettings, RiwayaSettings {
+  /** Country for which the reader has already answered the riwaya suggestion. */
+  riwayaAsked: string; reciterWarsh: string;
   lang: Lang; theme: 'system' | 'light' | 'dark'; easternDigits: boolean; h12: boolean;
   location: Loc | null; notifications: boolean; prayers: Record<Salah, PrayerNotif>;
   adhkarMorning: boolean; adhkarEvening: boolean; wird: boolean; wirdTime: string; motivation: boolean; ramadanAlerts: boolean;
@@ -17,14 +21,18 @@ export interface Settings extends PrayerSettings {
 }
 export type AlarmType = 'fajr' | 'suhoor' | 'adhkar' | 'quran' | 'custom';
 export interface Alarm { id: string; type: AlarmType; label: string; on: boolean; sound: SoundId; time: string; relative: { prayer: Salah; offset: number } | null; days: number[] }
-export interface Khatma { id: string; name: string; days: number; start: string; read: number; log: Record<string, number>; completed: string | null }
+export interface Khatma { id: string; name: string; days: number; start: string; read: number; log: Record<string, number>; completed: string | null;
+  /** Mushaf whose pages are counted; absent in data from before Warsh existed, which was Hafs. `back` restores the exact page on return. */
+  riwaya?: Riwaya; back?: { riwaya: Riwaya; read: number; at: number } }
+/** `ayah` is the common (Hafs) index; `w` is the exact Warsh verse when it was saved in that mushaf. */
+export interface Place { ayah: number; at: string; w?: number }
 export interface CustomChallenge { id: string; title: string; days: number; created: string }
 export interface ActiveChallenge { start: string; log: Record<string, true>; completed: string | null }
 export interface GalleryCard { id: string; ayah: number; design: number; created: string }
 
 export interface Data {
   settings: Settings; onboarded: boolean; alarms: Alarm[];
-  lastRead: { ayah: number; at: string } | null; bookmarks: { ayah: number; at: string }[]; khatmas: Khatma[];
+  lastRead: Place | null; bookmarks: Place[]; khatmas: Khatma[];
   adhkar: Record<string, Record<string, number>>; adhkarFav: string[];
   prayerLog: Record<string, Partial<Record<Salah, true>>>; fasting: Record<string, 'fasted' | 'missed'>; taraweeh: Record<string, true>;
   quiz: { answered: number; correct: number; exams: Record<string, number>; daily: Record<string, number>; weekly: Record<string, number>; seen: string[] };
@@ -48,7 +56,7 @@ export const initialData = (): Data => ({
     method: 'MuslimWorldLeague' as MethodId, madhab: 'shafi', highLat: 'auto', adjust: { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 }, hijriAdj: 0, customFajr: 18, customIsha: 17,
     notifications: false, prayers: { fajr: pn(), dhuhr: pn(), asr: pn(), maghrib: pn(), isha: pn() },
     adhkarMorning: true, adhkarEvening: true, wird: true, wirdTime: '20:00', motivation: false, ramadanAlerts: true,
-    adhan: 'local', adhanAuto: true, reciter: 'Alafasy_128kbps', rate: 1, quranFont: 28, readerMode: 'page', readerNight: false, showTranslation: false, translation: lc === 'en' ? 'en' : 'fr', showTranslit: true,
+    riwaya: 'hafs', riwayaAuto: true, riwayaApproved: '', riwayaAsked: '', reciterWarsh: 'warsh/warsh_yassin_al_jazaery_64kbps', adhan: 'local', adhanAuto: true, reciter: 'Alafasy_128kbps', rate: 1, quranFont: 28, readerMode: 'page', readerNight: false, showTranslation: false, translation: lc === 'en' ? 'en' : 'fr', showTranslit: true,
     personalizedAds: null, haptics: true, fitrValue: '', fitrCurrency: '',
   },
   onboarded: false, alarms: DEFAULT_ALARMS, lastRead: null, bookmarks: [], khatmas: [], adhkar: {}, adhkarFav: [], prayerLog: {}, fasting: {}, taraweeh: {},
@@ -62,17 +70,31 @@ export interface Actions {
   award: (key: string, amount: number) => void;
   replaceAll: (d: Data) => void; reset: () => void;
   countDhikr: (id: string, target: number) => void; resetDhikr: (id: string) => void; toggleFavDhikr: (id: string) => void;
-  togglePrayer: (day: string, p: Salah) => void; toggleBookmark: (ayah: number) => void; setLastRead: (ayah: number) => void;
+  togglePrayer: (day: string, p: Salah) => void; toggleBookmark: (p: Omit<Place, 'at'>) => void; setLastRead: (p: Omit<Place, 'at'>) => void;
+  /** Changes the mushaf. Bookmarks and logs stay; running khatmas move to the matching page. */
+  setRiwaya: (r: Riwaya, chosen?: boolean) => void; alignKhatmas: () => void;
   addKhatma: (name: string, days: number) => void; logKhatma: (id: string, pages: number) => void; removeKhatma: (id: string) => void;
   startChallenge: (id: string) => void; checkChallenge: (id: string, day: string, total: number) => void; stopChallenge: (id: string) => void;
 }
 export type Store = Data & Actions;
+/** Moves running khatmas to the pages of the mushaf in use; finished ones keep the mushaf they were read in. */
+export function alignKhatma(k: Khatma, to: Riwaya): Khatma {
+  const from = k.riwaya ?? 'hafs'; if (k.completed || from === to) return k;
+  const read = k.back?.riwaya === to && k.back.at === k.read ? k.back.read : convertPages(k.read, from, to);
+  return { ...k, riwaya: to, read, back: { riwaya: from, read: k.read, at: read } };
+}
 /** Version 1 announced prayers with the phone's own tone and had no adhan on the device. Tones chosen on purpose are kept. */
 export function upgrade(saved: unknown, from: number): Store {
-  const d = saved as Partial<Data>; const s = d?.settings; if (from >= 2 || !s) return d as Store;
+  const d = saved as Partial<Data>; const s = d?.settings; if (from >= 2 || !s) return d as Store; // version 3 only adds fields, and Hafs stays the mushaf of everyone who already reads in it
   const prayers = s.prayers && Object.fromEntries(Object.entries(s.prayers).map(([k, v]) => [k, v.sound === 'default' ? { ...v, sound: 'adhan' } : v]));
   return { ...d, settings: { ...s, ...(prayers ? { prayers } : {}), adhan: s.adhan === 'a1' ? 'local' : s.adhan } } as Store;
 }
+const warshIndex = (p: Omit<Place, 'at'>) => { const v = mushafOf('warsh').fromHafs(p.ayah); return p.w !== undefined && v.includes(p.w) ? p.w : v[0]; };
+/** Where a saved place is in the given mushaf, and the reverse. */
+export const placeIndex = (r: Riwaya, p: Omit<Place, 'at'>) => (r === 'warsh' ? warshIndex(p) : p.ayah);
+export const placeAt = (r: Riwaya, i: number): Omit<Place, 'at'> => (r === 'warsh' ? { ayah: mushafOf('warsh').toHafs(i)[0], w: i } : { ayah: i });
+/** The same verse as shown in the mushaf in use: two saved Hafs verses may be one Warsh verse, and the reverse. */
+export function samePlace(a: Omit<Place, 'at'>, b: Omit<Place, 'at'>): boolean { return activeRiwaya(useStore.getState().settings) === 'warsh' ? warshIndex(a) === warshIndex(b) : a.ayah === b.ayah; }
 /** "Today" follows the chosen city, so every daily log agrees with the prayer times on screen. */
 export const todayKey = (): string => dayKey(new Date(), useStore.getState().settings.location?.tz);
 export const TOTAL_PAGES = 604;
@@ -100,9 +122,11 @@ export const useStore = create<Store>()(persist((set, get) => ({
     if (d[p]) delete d[p]; else { d[p] = true; get().award(`prayer:${day}:${p}`, 5); }
     set((s) => ({ prayerLog: { ...s.prayerLog, [day]: d } }));
   },
-  toggleBookmark: (ayah) => set((s) => ({ bookmarks: s.bookmarks.some((b) => b.ayah === ayah) ? s.bookmarks.filter((b) => b.ayah !== ayah) : [{ ayah, at: new Date().toISOString() }, ...s.bookmarks] })),
-  setLastRead: (ayah) => { if (get().lastRead?.ayah !== ayah) set({ lastRead: { ayah, at: new Date().toISOString() } }); },
-  addKhatma: (name, days) => set((s) => ({ khatmas: [{ id: `k${Date.now()}`, name, days, start: todayKey(), read: 0, log: {}, completed: null }, ...s.khatmas] })),
+  toggleBookmark: (p) => set((s) => ({ bookmarks: s.bookmarks.some((b) => samePlace(b, p)) ? s.bookmarks.filter((b) => !samePlace(b, p)) : [{ ...p, at: new Date().toISOString() }, ...s.bookmarks] })),
+  setLastRead: (p) => { const l = get().lastRead; if (l?.ayah !== p.ayah || l.w !== p.w) set({ lastRead: { ...p, at: new Date().toISOString() } }); },
+  setRiwaya: (r, chosen = true) => set((s) => { const settings = { ...s.settings, riwaya: r, ...(chosen ? { riwayaAuto: false } : {}) }; const to = activeRiwaya(settings); return { settings, khatmas: s.khatmas.map((k) => alignKhatma(k, to)) }; }),
+  alignKhatmas: () => { const to = activeRiwaya(get().settings); const old = get().khatmas; const khatmas = old.map((k) => alignKhatma(k, to)); if (khatmas.some((k, i) => k !== old[i])) set({ khatmas }); },
+  addKhatma: (name, days) => set((s) => ({ khatmas: [{ id: `k${Date.now()}`, name, days, start: todayKey(), read: 0, log: {}, completed: null, riwaya: activeRiwaya(s.settings) }, ...s.khatmas] })),
   logKhatma: (id, pages) => {
     const t = todayKey(); let done = false; let delta = 0;
     set((s) => ({
@@ -130,13 +154,15 @@ export const useStore = create<Store>()(persist((set, get) => ({
   },
   stopChallenge: (id) => set((s) => { const c = { ...s.challenges }; delete c[id]; return { challenges: c }; }),
 }), {
-  name: 'wirdan-data', version: 2, migrate: upgrade, storage: createJSONStorage(() => AsyncStorage),
+  name: 'wirdan-data', version: 3, migrate: upgrade, storage: createJSONStorage(() => AsyncStorage),
   partialize: (s) => pickData(s) as Store,
   merge: (p, cur) => {
     const saved = (p ?? {}) as Partial<Data>;
     return { ...cur, ...saved, settings: { ...cur.settings, ...saved.settings }, quiz: { ...cur.quiz, ...saved.quiz }, goals: { ...cur.goals, ...saved.goals } };
   },
 }));
+/** Data from another device or a backup brings its riwaya only if it was chosen by hand there and not here. */
+export const keepRiwaya = (mine: Settings, theirs: Settings): Pick<Settings, 'riwaya' | 'riwayaAuto' | 'riwayaApproved' | 'riwayaAsked'> => { const s = mine.riwayaAuto && !theirs.riwayaAuto ? theirs : mine; return { riwaya: s.riwaya, riwayaAuto: s.riwayaAuto, riwayaApproved: mine.riwayaApproved, riwayaAsked: mine.riwayaAsked }; };
 export function pickData(s: Data): Data {
   const keys = Object.keys(initialData()) as (keyof Data)[];
   return Object.fromEntries(keys.map((k) => [k, s[k]])) as unknown as Data;

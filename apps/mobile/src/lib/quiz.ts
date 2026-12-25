@@ -21,7 +21,7 @@ export function generated(n: number, r: () => number): Question[] {
     if (kind === 0) {
       const s = SURAHS[Math.floor(r() * 114)]; const set = new Set([s.count]);
       while (set.size < 4) set.add(Math.max(3, s.count + Math.round((r() - 0.5) * Math.max(12, s.count * 0.6))));
-      out.push({ id: `gen-count-${s.n}`, cat: 'quran', level: 3, type: 'mc', q: [`كم عدد آيات سورة ${s.ar}؟`, `Combien de versets compte la sourate ${s.tr} ?`, `How many verses are in Surah ${s.tr}?`], options: [...set].map((c) => [`${c}`, `${c}`, `${c}`]), exp: [`عدد آياتها ${s.count}.`, `Elle compte ${s.count} versets.`, `It has ${s.count} verses.`], src: ['المصحف الشريف (العدّ الكوفي)', 'Le Mushaf (décompte de Koufa)', 'The Mushaf (Kufan count)'] });
+      out.push({ id: `gen-count-${s.n}`, cat: 'quran', level: 3, type: 'mc', q: [`كم عدد آيات سورة ${s.ar} برواية حفص؟`, `Combien de versets compte la sourate ${s.tr} (Hafs) ?`, `How many verses are in Surah ${s.tr} (Hafs)?`], options: [...set].map((c) => [`${c}`, `${c}`, `${c}`]), exp: [`عدد آياتها ${s.count}.`, `Elle compte ${s.count} versets.`, `It has ${s.count} verses.`], src: ['المصحف الشريف (العدّ الكوفي)', 'Le Mushaf (décompte de Koufa)', 'The Mushaf (Kufan count)'] });
     } else if (kind === 1) {
       const s = SURAHS[1 + Math.floor(r() * 112)]; const prev = SURAHS[s.n - 2]; const set = new Set([s.n]); while (set.size < 4) { const x = 1 + Math.floor(r() * 114); if (x !== prev.n) set.add(x); }
       out.push({ id: `gen-next-${s.n}`, cat: 'quran', level: 2, type: 'mc', q: [`ما السورة التي تلي سورة ${prev.ar} في ترتيب المصحف؟`, `Quelle sourate suit ${prev.tr} dans le Mushaf ?`, `Which surah follows ${prev.tr} in the Mushaf?`], options: [...set].map((i) => [SURAHS[i - 1].ar, SURAHS[i - 1].tr, SURAHS[i - 1].tr]), exp: [`سورة ${s.ar} هي السورة رقم ${s.n}.`, `${s.tr} est la sourate n° ${s.n}.`, `${s.tr} is surah number ${s.n}.`], src: ['المصحف الشريف', 'Le Mushaf', 'The Mushaf'] });
@@ -30,7 +30,7 @@ export function generated(n: number, r: () => number): Question[] {
       if (t.length < 60 || t.length > 180 || text.indexOf(t) !== i || text.lastIndexOf(t) !== i) continue;
       const set = new Set([c.n]); while (set.size < 4) set.add(1 + Math.floor(r() * 114));
       const a = ref(i).a;
-      out.push({ id: `gen-ayah-${i}`, cat: 'quran', level: 3, type: 'mc', q: [`في أي سورة وردت هذه الآية؟\n﴿${t}﴾`, `Dans quelle sourate se trouve ce verset ?\n﴿${t}﴾`, `In which surah does this verse occur?\n﴿${t}﴾`], options: [...set].map((x) => [SURAHS[x - 1].ar, SURAHS[x - 1].tr, SURAHS[x - 1].tr]), exp: [`سورة ${c.ar}، الآية ${a}.`, `${c.tr}, verset ${a}.`, `${c.tr}, verse ${a}.`], src: [`${c.ar}: ${a}`, `Coran ${c.n}:${a}`, `Quran ${c.n}:${a}`] });
+      out.push({ id: `gen-ayah-${i}`, cat: 'quran', level: 3, type: 'mc', q: [`في أي سورة وردت هذه الآية؟\n﴿${t}﴾`, `Dans quelle sourate se trouve ce verset ?\n﴿${t}﴾`, `In which surah does this verse occur?\n﴿${t}﴾`], options: [...set].map((x) => [SURAHS[x - 1].ar, SURAHS[x - 1].tr, SURAHS[x - 1].tr]), exp: [`سورة ${c.ar}، الآية ${a}.`, `${c.tr}, verset ${a}.`, `${c.tr}, verse ${a}.`], src: [`${c.ar}: ${a} (برواية حفص)`, `Coran ${c.n}:${a} (Hafs)`, `Quran ${c.n}:${a} (Hafs)`] });
     }
     if (new Set(out.map((q) => q.id)).size !== out.length) out.pop();
   }

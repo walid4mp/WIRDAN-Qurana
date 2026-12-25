@@ -5,13 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ADHKAR, CATEGORIES, dailyDhikr, dailyHadith, dhikrMeaning, dhikrText, hadithRef } from '../../lib/adhkar';
 import { useI18n } from '../../lib/i18n';
 import { PRAYER_NAMES, SALAHS } from '../../lib/prayer';
-import { dailyAyah, dayNumber, refLabel } from '../../lib/quran';
-import { khatmaPlan, streak, useStore } from '../../lib/store';
+import { dailyAyah, dayNumber } from '../../lib/quran';
+import { khatmaPlan, placeIndex, streak, useStore } from '../../lib/store';
 import { countdown } from '../../lib/time';
 import { cachedWeather, describe, fetchWeather, type Weather } from '../../lib/weather';
 import { Sky, SKY } from '../../ui/art';
 import { AyahBlock, InboxButton, NoLocation, useCurrentPrayer } from '../../ui/content';
-import { useFmt, useRamadan } from '../../ui/hooks';
+import { useFmt, useMushaf, useRamadan } from '../../ui/hooks';
 import { ExactPrompt } from '../../ui/exact';
 import { Ar, Bar, Btn, Group, Icon, IconBtn, Press, Ring, Row, st, T } from '../../ui/kit';
 import { useTheme } from '../../ui/theme';
@@ -28,7 +28,7 @@ const MOTIVATION = [
 ] as const;
 
 export default function Home() {
-  const { L, P, N, lang } = useI18n(); const r = useRouter(); const t = useTheme(); const ins = useSafeAreaInsets(); const { now, p, key } = useCurrentPrayer(); const f = useFmt(); const ram = useRamadan(); const s = useStore();
+  const { L, P, N, lang } = useI18n(); const r = useRouter(); const t = useTheme(); const ins = useSafeAreaInsets(); const { now, p, key } = useCurrentPrayer(); const f = useFmt(); const ram = useRamadan(); const s = useStore(); const m = useMushaf();
   const loc = s.settings.location; const [w, setW] = useState<Weather | null>(null);
   useEffect(() => { setW(null); if (!loc) return; let on = true; cachedWeather(loc).then((c) => { if (on && c) setW(c); if (!c || Date.now() - Date.parse(c.at) > 36e5) fetchWeather(loc).then((x) => { if (on) setW(x); }).catch(() => {}); }); return () => { on = false; }; }, [loc]);
   const cur = p?.current ?? 'dhuhr'; const sky = SKY[cur]; const wx = w ? describe(w.code, w.isDay) : null;
@@ -52,7 +52,7 @@ export default function Home() {
       <AyahBlock i={dailyAyah(key)} title={L('آية اليوم', 'Verset du jour', 'Verse of the day')} />
       <View style={{ gap: 12 }}><T v="h2" accessibilityRole="header">{L('يومك', 'Votre journée', 'Your day')}</T><View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>{([[prayed / 5, `${prayed}/5`, L('الصلوات', 'Prières', 'Prayers'), '/progress'], [doneAdhkar / s.goals.adhkar, `${doneAdhkar}/${s.goals.adhkar}`, L('الأذكار', 'Adhkar', 'Adhkar'), '/adhkar'], [(s.pagesLog[key] ?? 0) / s.goals.pages, `${s.pagesLog[key] ?? 0}/${s.goals.pages}`, L('الصفحات', 'Pages', 'Pages'), '/khatma'], [Math.min(1, days / 7), `${days}`, L('أيام متتالية', 'Jours de suite', 'Day streak'), '/progress']] as const).map(([v, n, l, u]) => <Press key={l} role="link" label={`${l} ${n}`} onPress={() => r.push(u)} style={{ alignItems: 'center', gap: 4 }}><Ring v={v} size={68}><T v="num" center>{N(n)}</T></Ring><T v="small" c="soft">{l}</T></Press>)}</View></View>
       <Press role="link" label={L('تقدم الختمة', 'Progression de la khatma', 'Khatma progress')} onPress={() => r.push('/khatma')} style={{ gap: 8 }}><View style={st.between}><T v="h2">{k ? k.name : L('ابدأ ختمتك', 'Commencez une khatma', 'Start a khatma')}</T><T v="num" c="goldInk">{N(`${Math.floor((plan?.progress ?? 0) * 100)}%`)}</T></View><Bar v={plan?.progress ?? 0} /><T v="small" c="soft">{k && plan ? (plan.doneToday >= plan.target ? L('أتممت ورد اليوم، تقبّل الله', 'Wird du jour accompli', 'Today’s wird is complete') : `${L('ورد اليوم: صفحات', 'Wird du jour : pages', 'Today: pages')} ${N(plan.from)}–${N(plan.to)}`) : L('اختر مدة ونقسم لك المصحف ورداً يومياً', 'Choisissez une durée, nous répartissons le Mushaf', 'Pick a duration and we divide the mushaf for you')}</T></Press>
-      {s.lastRead ? <Row last chevron icon="bookmark-outline" title={L('تابع القراءة', 'Reprendre la lecture', 'Continue reading')} sub={N(refLabel(s.lastRead.ayah, lang))} onPress={() => r.push({ pathname: '/reader/[n]', params: { n: 'last' } })} /> : null}
+      {s.lastRead ? <Row last chevron icon="bookmark-outline" title={L('تابع القراءة', 'Reprendre la lecture', 'Continue reading')} sub={N(m.label(placeIndex(m.id, s.lastRead), lang))} onPress={() => r.push({ pathname: '/reader/[n]', params: { n: 'last' } })} /> : null}
       <View style={{ gap: 14 }}><T v="h2" accessibilityRole="header">{L('الأقسام', 'Sections', 'Sections')}</T><View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 18 }}>{links.map(([u, i, n]) => <Press key={u} role="link" label={n} onPress={() => r.push(u as '/')} style={{ width: '25%', alignItems: 'center', gap: 5 }}><Icon n={i} s={29} c="primary" /><T v="smallM" center>{n}</T></Press>)}</View></View>
       <View style={{ gap: 6 }}><View style={st.between}><T v="h2" accessibilityRole="header">{L('ذكر اليوم', 'Dhikr du jour', 'Dhikr of the day')}</T><IconBtn n="open-in-new" s={20} c="soft" label={P(CATEGORIES.find((c) => c[0] === dhikr.cat)!.slice(2))} onPress={() => r.push(`/adhkar/${dhikr.cat}`)} /></View><Ar>{dhikrText(dhikr)}</Ar>{lang !== 'ar' ? <T c="soft">{dhikrMeaning(dhikr, lang)}</T> : null}<T v="small" c="goldInk">{lang === 'ar' ? dhikr.src : dhikr.srcEn ?? dhikr.src}</T></View>
       <Press role="link" label={L('حديث اليوم', 'Hadith du jour', 'Hadith of the day')} onPress={() => r.push('/hadith')} style={{ gap: 6 }}><T v="h2">{L('حديث اليوم', 'Hadith du jour', 'Hadith of the day')}</T><Ar>{hadith.ar}</Ar>{lang !== 'ar' ? <T c="soft">{hadith.en}</T> : null}<T v="small" c="goldInk">{hadithRef(hadith, lang)}</T></Press>

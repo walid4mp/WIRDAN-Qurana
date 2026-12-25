@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useI18n } from '../lib/i18n';
-import { juzOf, pageRange } from '../lib/quran';
+import { mushafOf } from '../lib/mushaf';
 import { khatmaPlan, TOTAL_PAGES, useStore, type Khatma } from '../lib/store';
 import { addDays } from '../lib/time';
 import { useDay, useFmt } from '../ui/hooks';
@@ -12,7 +12,7 @@ import { TimeField } from '../ui/time';
 export default function KhatmaScreen() {
   const { L, N } = useI18n(); const r = useRouter(); const s = useStore(); const day = useDay(); const f = useFmt(); const [open, setOpen] = useState(false); const [name, setName] = useState(''); const [days, setDays] = useState(30); const [log, setLog] = useState<string | null>(null);
   const active = s.khatmas.filter((k) => !k.completed), done = s.khatmas.filter((k) => k.completed); const viewing = s.khatmas.find((k) => k.id === log);
-  const card = (k: Khatma) => { const p = khatmaPlan(k, day); const juz = (n: number) => juzOf(pageRange(Math.min(TOTAL_PAGES, Math.max(1, n)))[0]); const remaining = Math.max(0, p.target - p.doneToday);
+  const card = (k: Khatma) => { const p = khatmaPlan(k, day); const m = mushafOf(k.riwaya ?? 'hafs'); const juz = (n: number) => m.juzOf(m.pageRange(Math.min(TOTAL_PAGES, Math.max(1, n)))[0]); const remaining = Math.max(0, p.target - p.doneToday);
     return <Group key={k.id} style={{ padding: 18, gap: 12 }}><View style={st.between}><T v="h2" style={{ flex: 1 }}>{k.name}</T><IconBtn n="history" s={21} label={L('سجل القراءة', 'Journal de lecture', 'Reading log')} onPress={() => setLog(k.id)} /><IconBtn n="delete-outline" s={21} label={L('حذف الختمة', 'Supprimer la khatma', 'Delete khatma')} onPress={() => confirm(L('حذف الختمة؟', 'Supprimer la khatma ?', 'Delete this khatma?'), L('سيُحذف سجل قراءتها من هذا الجهاز.', 'Son journal sera supprimé.', 'Its reading log will be removed.'), L('حذف', 'Supprimer', 'Delete'), () => s.removeKhatma(k.id))} /></View>
       <Bar v={p.progress} h={10} /><View style={st.between}><T v="small" c="soft">{N(`${k.read} / ${TOTAL_PAGES} ${L('صفحة', 'pages', 'pages')}`)}</T><T v="small" c="soft">{N(`${p.daysLeft} ${p.daysLeft === 1 ? L('يوم متبقٍ', 'jour restant', 'day left') : L('يوماً متبقياً', 'jours restants', 'days left')}`)}</T></View>
       <View><T v="h3">{remaining ? `${L('ورد اليوم', 'Wird du jour', 'Today’s wird')}: ${N(p.target)} ${L('صفحة', 'pages', 'pages')}` : L('أتممت ورد اليوم، تقبّل الله منك', 'Wird du jour accompli, qu’Allah l’accepte', 'Today’s wird is complete. May Allah accept it')}</T><T c="soft">{N(`${L('من صفحة', 'Pages', 'Pages')} ${p.from} ${L('إلى', 'à', 'to')} ${p.to} (${L('الجزء', 'juz', 'juz')} ${juz(p.from)}${juz(p.to) !== juz(p.from) ? `–${juz(p.to)}` : ''})`)}</T>{p.late ? <T v="small" c="goldInk">{L('وزّعنا ما فاتك على الأيام الباقية. واصل بهدوء.', 'Le retard est réparti sur les jours restants.', 'What you missed is spread over the remaining days.')}</T> : null}</View>

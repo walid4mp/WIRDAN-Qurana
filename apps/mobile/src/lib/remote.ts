@@ -6,6 +6,9 @@ import { API_URL, api, hasServer } from './api';
 import { setTranslationOverrides, type Tri } from './i18n';
 import { mergeQuestions, QUIZ_CATS, type Question } from './quiz';
 import { RECITERS, type Reciter } from './reciters';
+import { setWarshCountries } from './riwaya';
+import { followCountry } from './cities';
+import { useStore } from './store';
 
 export interface Article { id: string; title: Tri; body: Tri; source: string; published: string }
 export interface Announcement { id: string; title: Tri; body: Tri; at: string }
@@ -16,9 +19,12 @@ const ADS_OFF: AdConfig = { enabled: false, testMode: true, placements: {}, unit
 export const useRemote = create<Remote>(() => ({ ads: ADS_OFF, articles: [], announcements: [], challenges: [], cards: [], reciters: RECITERS, categories: [], loaded: false }));
 function apply(j: any) {
   mergeQuestions((j.questions ?? []) as Question[], j.removedQuestions ?? []); setTranslationOverrides(j.translations ?? {});
-  const extra = (j.reciters ?? []) as (Reciter & { enabled?: boolean })[]; const m = new Map(RECITERS.map((r) => [r.id, r]));
-  extra.forEach((r) => (r.enabled === false ? m.delete(r.id) : m.set(r.id, r)));
-  useRemote.setState({ ads: { ...ADS_OFF, ...j.ads }, articles: j.articles ?? [], announcements: j.announcements ?? [], challenges: j.challenges ?? [], cards: ((j.cards ?? []) as RemoteCard[]).map((c) => ({ ...c, image: c.image.startsWith('/') ? `${API_URL}/v1${c.image}` : c.image })), categories: j.categories ?? [], reciters: m.size ? [...m.values()] : RECITERS, loaded: true });
+  const extra = [...(j.reciters ?? []), ...(j.warshReciters ?? [])] as (Reciter & { enabled?: boolean })[]; const m = new Map(RECITERS.map((r) => [r.id, r]));
+  // An entry from before riwayat existed is Hafs, like every reciter was then; a built-in one keeps its checked riwaya and numbering.
+  extra.forEach((r) => { const own = m.get(r.id); if (r.enabled === false) m.delete(r.id); else m.set(r.id, { ...r, riwaya: own?.riwaya ?? r.riwaya ?? 'hafs', numbering: own?.numbering ?? r.numbering }); });
+  setWarshCountries(j.riwayat?.countries); const ok: string = j.riwayat?.approved?.warsh ?? ''; if (j.riwayat && ok !== useStore.getState().settings.riwayaApproved) useStore.getState().setSettings({ riwayaApproved: ok });
+  if (j.riwayat) followCountry();
+  useRemote.setState({ ads: { ...ADS_OFF, ...j.ads }, articles: j.articles ?? [], announcements: j.announcements ?? [], challenges: j.challenges ?? [], cards: ((j.cards ?? []) as RemoteCard[]).map((c) => ({ ...c, image: c.image.startsWith('/') ? `${API_URL}/v1${c.image}` : c.image })), categories: j.categories ?? [], reciters: [...m.values()], loaded: true });
 }
 export async function loadRemote() {
   if (!hasServer) return;

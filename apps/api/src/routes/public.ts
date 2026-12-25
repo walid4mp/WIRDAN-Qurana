@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { HttpError, parse, recordError, strict } from '../app.ts';
 import { BUNDLED_IDS, liveBank } from '../bank.ts';
 import { tx } from '../db.ts';
+import { riwayat } from '../riwayat.ts';
 import { result } from '../schemas.ts';
 import { sha } from '../security.ts';
 const SCREENS = new Set(['/', '/quran', '/adhkar', '/prayer', '/more', '/reader', '/khatma', '/hadith', '/downloads', '/prayer-settings', '/timetable', '/ramadan', '/card', '/gallery', '/quiz', '/quiz-play', '/leaderboard', '/challenges', '/progress', '/adhan', '/weather', '/alarms', '/notifications', '/settings', '/qibla', '/account', '/articles', '/article', '/inbox', '/legal', '/location', '/onboarding']);
@@ -11,11 +12,13 @@ export default async function (app: FastifyInstance) {
   const { db, auth } = app.ctx;
   app.get('/content', async (req, rep) => {
     const rows = (await db.query(`SELECT kind, id, data, published, published_at FROM content ORDER BY coalesce(published_at, created_at) DESC, id`)).rows; const of = (k: string) => rows.filter((r) => r.kind === k); const live = (k: string) => of(k).filter((r) => r.published); const item = (r: any) => ({ id: r.id, ...r.data });
+    const rw = await riwayat(db); const reciter = (warsh: boolean) => of('reciter').filter((r) => (r.data.riwaya === 'warsh') === warsh).map((r) => ({ ...item(r), enabled: r.published }));
     const body = {
       ads: (await db.query(`SELECT value FROM settings WHERE key = 'ads'`)).rows[0].value,
       articles: live('article').map((r) => ({ ...item(r), published: r.published_at })), announcements: live('announcement').slice(0, 50).map((r) => ({ ...item(r), at: r.published_at })),
       challenges: live('challenge').map(item), cards: live('card').map(item), categories: live('category').map(item).reverse(),
-      reciters: of('reciter').map((r) => ({ ...item(r), enabled: r.published })), questions: live('question').map(item), removedQuestions: of('question').filter((r) => !r.published && BUNDLED_IDS.has(r.id)).map((r) => r.id),
+      reciters: reciter(false), /* Apart, because app versions from before riwayat would list them among the Hafs reciters. */ warshReciters: reciter(true),
+      riwayat: { countries: rw.countries, approved: rw.approvals.warsh ? { warsh: rw.approvals.warsh.sha } : {} }, questions: live('question').map(item), removedQuestions: of('question').filter((r) => !r.published && BUNDLED_IDS.has(r.id)).map((r) => r.id),
       translations: Object.fromEntries(live('translation').map((r) => [r.id, r.data])),
     };
     const tag = `"${sha(JSON.stringify(body)).slice(0, 32)}"`; rep.header('etag', tag).header('cache-control', 'public, max-age=60'); return req.headers['if-none-match'] === tag ? rep.code(304).send() : body;

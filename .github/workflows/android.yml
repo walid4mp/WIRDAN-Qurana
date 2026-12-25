@@ -9,6 +9,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    # Branch builds show the Warsh text before it is approved, marked as a review copy, so that a specialist can read it on a phone.
+    # Builds of main never do: there the text opens only after a Super Admin has approved it.
+    env: { EXPO_PUBLIC_RIWAYA_PREVIEW: "${{ github.ref != 'refs/heads/main' && '1' || '' }}" }
     outputs: { signed: "${{ steps.sign.outputs.signed }}" }
     steps:
       - uses: actions/checkout@v4
@@ -44,7 +47,9 @@ jobs:
         run: |
           mkdir out; cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk out/wirdan-qurana.apk; cp apps/mobile/android/app/build/outputs/bundle/release/app-release.aab out/wirdan-qurana.aab
           BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); $BT/apksigner verify --print-certs out/wirdan-qurana.apk; $BT/aapt2 dump badging out/wirdan-qurana.apk | grep -E "^package|sdkVersion|targetSdk|application-label:|uses-permission" | tee out/manifest.txt
-          (cd out && sha256sum *.apk *.aab | tee SHA256SUMS.txt; ls -lh)
+          # A review build must not reach a store by mistake, so only its APK is kept.
+          if [ -n "$EXPO_PUBLIC_RIWAYA_PREVIEW" ]; then rm out/wirdan-qurana.aab; fi
+          (cd out && sha256sum wirdan-qurana.* | tee SHA256SUMS.txt; ls -lh)
           ! grep -E "RECORD_AUDIO|READ_MEDIA|AD_ID|USE_BIOMETRIC|USE_FINGERPRINT" out/manifest.txt
       - uses: actions/upload-artifact@v4
         with: { name: android, path: out }
@@ -59,6 +64,7 @@ jobs:
       - name: Enable KVM
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
+        env: { RIWAYA: "${{ github.ref != 'refs/heads/main' && 'ورش عن نافع' || 'حفص عن عاصم' }}" }
         with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, disable-animations: true, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim', script: python3 scripts/android_smoke.py out/wirdan-qurana.apk shots }
       - uses: actions/upload-artifact@v4
         if: always()
@@ -83,4 +89,4 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}", SIGNED: "${{ needs.build.outputs.signed }}" }
         run: |
           TAG="preview-${{ github.run_number }}"; KEY=$([ "$SIGNED" = true ] && echo "Signed with the release key." || echo "Signed with the public debug key: for testing only, not for stores. Uninstall it before installing a store version.")
-          gh release create "$TAG" out/wirdan-qurana.apk out/wirdan-qurana.aab out/SHA256SUMS.txt --prerelease --target "$GITHUB_SHA" --title "WIRDAN | Qurana $TAG" --notes "Android test build of ${GITHUB_SHA::7}. $KEY"
+          gh release create "$TAG" out/wirdan-qurana.* out/SHA256SUMS.txt --prerelease --target "$GITHUB_SHA" --title "WIRDAN | Qurana $TAG" --notes "Android test build of ${GITHUB_SHA::7}. $KEY"

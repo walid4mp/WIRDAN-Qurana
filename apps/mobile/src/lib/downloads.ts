@@ -1,14 +1,13 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 import { create } from 'zustand';
-import { ref, SURAHS } from './quran';
-import { ayahFile, ayahUrl, type Reciter } from './reciters';
+import { ayahFile, ayahUrl, clipsOf, type Reciter } from './reciters';
 
 export const canDownload = Platform.OS !== 'web';
 export const useDownloads = create<{ progress: Record<string, number> }>(() => ({ progress: {} }));
-const dir = (r: string) => new Directory(Paths.document, 'recitations', r);
-export function localAyah(r: Reciter, i: number): string | null { if (!canDownload) return null; const x = ref(i); const f = new File(dir(r.id), ayahFile(x.s, x.a)); return f.exists ? f.uri : null; }
-export function surahDownloaded(r: Reciter, n: number) { if (!canDownload) return false; const d = dir(r.id); if (!d.exists) return false; for (let a = 1; a <= SURAHS[n - 1].count; a++) if (!new File(d, ayahFile(n, a)).exists) return false; return true; }
+const dir = (r: string) => new Directory(Paths.document, 'recitations', r.replace(/\//g, '_'));
+export function localAyah(r: Reciter, s: number, a: number): string | null { if (!canDownload) return null; const f = new File(dir(r.id), ayahFile(s, a)); return f.exists ? f.uri : null; }
+export function surahDownloaded(r: Reciter, n: number) { if (!canDownload) return false; const d = dir(r.id); return d.exists && clipsOf(r, n).every((c) => new File(d, ayahFile(n, c.a)).exists); }
 const cancelled = new Set<string>();
 export async function downloadSurah(r: Reciter, n: number) {
   const key = `${r.id}:${n}`; if (useDownloads.getState().progress[key] !== undefined) return; cancelled.delete(key);
@@ -16,7 +15,7 @@ export async function downloadSurah(r: Reciter, n: number) {
   set(0);
   try {
     const d = dir(r.id); if (!d.exists) d.create({ intermediates: true, idempotent: true });
-    const total = SURAHS[n - 1].count; let done = 0; const queue = Array.from({ length: total }, (_, i) => i + 1);
+    const queue = clipsOf(r, n).map((c) => c.a); const total = queue.length; let done = 0;
     const worker = async () => {
       for (let a = queue.shift(); a !== undefined; a = queue.shift()) {
         if (cancelled.has(key)) return; const target = new File(d, ayahFile(n, a));
@@ -32,7 +31,7 @@ export async function downloadSurah(r: Reciter, n: number) {
   } finally { set(undefined); }
 }
 export const cancelDownload = (r: Reciter, n: number) => cancelled.add(`${r.id}:${n}`);
-export function deleteSurah(r: Reciter, n: number) { for (let a = 1; a <= SURAHS[n - 1].count; a++) { const f = new File(dir(r.id), ayahFile(n, a)); if (f.exists) f.delete(); } }
+export function deleteSurah(r: Reciter, n: number) { for (const { a } of clipsOf(r, n)) { const f = new File(dir(r.id), ayahFile(n, a)); if (f.exists) f.delete(); } }
 export function downloadedBytes() { if (!canDownload) return 0; const d = new Directory(Paths.document, 'recitations'); return d.exists ? d.size ?? 0 : 0; }
 export function deleteAll() { const d = new Directory(Paths.document, 'recitations'); if (d.exists) d.delete(); }
 /** Keeps one adhan on the device so that it also plays without a connection. */

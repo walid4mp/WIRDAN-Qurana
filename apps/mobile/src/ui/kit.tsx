@@ -8,6 +8,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { create } from 'zustand';
 import { START, useI18n } from '../lib/i18n';
 import { useStore } from '../lib/store';
+import type { Riwaya } from '../lib/riwaya';
 import { F, S, useTheme, type Theme } from './theme';
 
 export const tap = () => { if (Platform.OS !== 'web' && useStore.getState().settings.haptics) void Haptics.selectionAsync(); };
@@ -24,9 +25,9 @@ export function T({ v = 'body', c, center, style, ...p }: TextProps & { v?: V; c
   return <Text maxFontSizeMultiplier={1.5} {...p} style={[VAR[v], { color, textAlign: center ? 'center' : START }, style]} />;
 }
 /** Arabic religious text: always right-to-left, whatever the interface language. */
-export function Ar({ quran, size, style, center, ...p }: TextProps & { quran?: boolean; size?: number; center?: boolean }) {
+export function Ar({ quran, size, style, center, ...p }: TextProps & { /** The riwaya of the text: each has the font its marks were designed for. */ quran?: boolean | Riwaya; size?: number; center?: boolean }) {
   const t = useTheme(); const { rtl } = useI18n(); const fs = size ?? (quran ? 26 : 21);
-  return <Text maxFontSizeMultiplier={1.4} {...(Platform.OS === 'web' ? { lang: 'ar', dir: 'rtl' } as object : {})} {...p} style={[{ fontFamily: quran ? F.quran : F.text, fontSize: fs, lineHeight: fs * (quran ? 2.15 : 1.9), color: t.ink, writingDirection: 'rtl', textAlign: center ? 'center' : rtl || Platform.OS === 'web' ? START : 'right' }, style]} />;
+  return <Text maxFontSizeMultiplier={1.4} {...(Platform.OS === 'web' ? { lang: 'ar', dir: 'rtl' } as object : {})} {...p} style={[{ fontFamily: quran === 'warsh' ? F.warsh : quran ? F.quran : F.text, fontSize: fs, lineHeight: fs * (quran ? 2.15 : 1.9), color: t.ink, writingDirection: 'rtl', textAlign: center ? 'center' : rtl || Platform.OS === 'web' ? START : 'right' }, style]} />;
 }
 export type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 export const Icon = ({ n, s = 22, c }: { n: string; s?: number; c?: keyof Theme | (string & {}) }) => { const t = useTheme(); return <MaterialCommunityIcons name={n as IconName} size={s} color={(c && c in t ? (t as Record<string, unknown>)[c] : c ?? t.soft) as string} />; };

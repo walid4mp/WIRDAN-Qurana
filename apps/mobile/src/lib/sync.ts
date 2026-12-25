@@ -1,5 +1,5 @@
 import { api, ApiError, saveSession, useSession } from './api';
-import { pickData, sanitizeData, useStore, type Data } from './store';
+import { alignKhatma, keepRiwaya, pickData, sanitizeData, useStore, type Data } from './store';
 
 type NumMap = Record<string, number>;
 const maxMap = (a: NumMap = {}, b: NumMap = {}) => { const o = { ...a }; for (const k in b) o[k] = Math.max(o[k] ?? 0, b[k]); return o; };
@@ -10,11 +10,11 @@ export function mergeData(l: Data, r: Data): Data {
   const xpLog = maxMap(l.xpLog, r.xpLog);
   return {
     ...l, onboarded: true,
-    settings: { ...r.settings, ...l.settings },
+    settings: { ...r.settings, ...l.settings, ...keepRiwaya(l.settings, r.settings) },
     alarms: byId(l.alarms, r.alarms, (x) => x.id),
     lastRead: !l.lastRead || (r.lastRead && r.lastRead.at > l.lastRead.at) ? r.lastRead : l.lastRead,
-    bookmarks: byId(l.bookmarks, r.bookmarks, (x) => String(x.ayah)),
-    khatmas: byId(l.khatmas, r.khatmas, (x) => x.id, (x, y) => (y.read > x.read ? y : x)),
+    bookmarks: byId(l.bookmarks, r.bookmarks, (x) => `${x.ayah}:${x.w ?? ''}`),
+    khatmas: byId(l.khatmas, r.khatmas, (x) => x.id, (x, y) => { const z = alignKhatma(y, x.riwaya ?? 'hafs'); return z.read > x.read ? z : x; }),
     adhkar: days(l.adhkar, r.adhkar, maxMap), adhkarFav: [...new Set([...l.adhkarFav, ...(r.adhkarFav ?? [])])],
     prayerLog: days(l.prayerLog, r.prayerLog, (x, y) => ({ ...y, ...x })), fasting: { ...r.fasting, ...l.fasting }, taraweeh: { ...r.taraweeh, ...l.taraweeh },
     quiz: { answered: Math.max(l.quiz.answered, r.quiz?.answered ?? 0), correct: Math.max(l.quiz.correct, r.quiz?.correct ?? 0), exams: maxMap(l.quiz.exams, r.quiz?.exams), daily: maxMap(l.quiz.daily, r.quiz?.daily), weekly: maxMap(l.quiz.weekly, r.quiz?.weekly), seen: [...new Set([...l.quiz.seen, ...(r.quiz?.seen ?? [])])].slice(-500) },
@@ -27,8 +27,8 @@ export function mergeData(l: Data, r: Data): Data {
 /** The account keeps the place to about one kilometre; the exact position stays on the device. */
 export const outgoing = (d: Data): Data => { const l = d.settings.location; const r = (n: number) => Math.round(n * 100) / 100; return l ? { ...d, settings: { ...d.settings, location: { ...l, lat: r(l.lat), lon: r(l.lon) } } } : d; };
 let applying = false; let timer: ReturnType<typeof setTimeout> | undefined; let busy: Promise<void> | null = null;
-/** Location and notification switches belong to a device, not to the account. */
-const adopt = (r: Data) => { const s = useStore.getState().settings; applying = true; useStore.getState().replaceAll({ ...r, onboarded: true, settings: { ...s, ...r.settings, notifications: s.notifications, location: s.location ?? r.settings.location } }); applying = false; };
+/** Location and notification switches belong to a device, not to the account. The riwaya follows the account only when it was chosen by hand there and not here. */
+const adopt = (r: Data) => { const s = useStore.getState().settings; applying = true; useStore.getState().replaceAll({ ...r, onboarded: true, settings: { ...s, ...r.settings, notifications: s.notifications, location: s.location ?? r.settings.location, ...keepRiwaya(s, r.settings) } }); useStore.getState().alignKhatmas(); applying = false; };
 export function syncNow(): Promise<void> {
   // Checked first: returning early inside the block below would leave a finished promise in `busy` for good.
   if (!useSession.getState().user) return Promise.resolve();

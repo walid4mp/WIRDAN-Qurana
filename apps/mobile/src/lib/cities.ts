@@ -1,9 +1,10 @@
-import { getCalendars } from 'expo-localization';
+import { getCalendars, getLocales } from 'expo-localization';
 import * as Location from 'expo-location';
 import { Platform } from 'react-native';
 import type { Lang } from './i18n';
 import { methodForCountry, type Loc } from './prayer';
-import { useStore } from './store';
+import { defaultRiwaya, isAvailable, type Riwaya } from './riwaya';
+import { useStore, type Data, type Settings } from './store';
 import { fetchTimeout } from './weather';
 /** Works fully offline: ar|fr|en|country|lat|lon|IANA zone */
 const RAW = `مكة المكرمة|La Mecque|Makkah|SA|21.4225|39.8262|Asia/Riyadh
@@ -132,7 +133,13 @@ export async function searchOnline(q: string, lang: Lang): Promise<(Loc & { regi
   return (j.results ?? []).filter((x: any) => x.timezone).map((x: any) => ({ lat: x.latitude, lon: x.longitude, tz: x.timezone, name: x.name, country: x.country_code, region: [x.admin1, x.country].filter(Boolean).join('، ') }));
 }
 /** Saves the location and, unless the user already chose one, the method customary in that country. */
-export function applyLocation(l: Loc, keepMethod = false) { useStore.getState().setSettings({ location: l, ...(keepMethod ? {} : { method: methodForCountry(l.country) }) }); }
+export function applyLocation(l: Loc, keepMethod = false) { useStore.getState().setSettings({ location: l, ...(keepMethod ? {} : { method: methodForCountry(l.country) }) }); followCountry(); }
+/** The chosen place decides; without one, the country set on the phone. Never the network address. */
+export const homeCountry = (s: Settings): string | undefined => { if (s.location) return s.location.country; try { return getLocales()[0]?.regionCode ?? undefined; } catch { return undefined; } };
+export const defaultRiwayaHere = (s: Settings): Riwaya => defaultRiwaya(homeCountry(s));
+export const inProgress = (d: Pick<Data, 'lastRead' | 'bookmarks' | 'khatmas'>) => !!d.lastRead || d.bookmarks.length > 0 || d.khatmas.some((k) => !k.completed && k.read > 0);
+/** Picks the riwaya usual in the country, until one is chosen by hand. Someone already reading gets a suggestion instead (ui/riwaya). */
+export function followCountry() { const s = useStore.getState(); const want = defaultRiwayaHere(s.settings); if (s.settings.riwayaAuto && want !== s.settings.riwaya && isAvailable(want, s.settings) && !inProgress(s)) s.setRiwaya(want, false); }
 export class LocationDenied extends Error {}
 export async function locate(lang: Lang): Promise<Loc> {
   const p = await Location.requestForegroundPermissionsAsync(); if (!p.granted) throw new LocationDenied();

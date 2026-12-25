@@ -38,9 +38,11 @@ Base: `/v1`. JSON in and out. Errors: `{"error": "code"}`; `invalid_input` adds 
 | `POST /users/:id/role`, `POST /users/:id/delete` | super_admin + password |
 | `GET /content/:kind`, `PUT` and `DELETE /content/:kind/:id`, `POST /media` | admin |
 | `PUT /ads` | super_admin + password |
+| `GET /riwayat` | admin |
+| `PUT /riwayat/countries`, `POST /riwayat/warsh/approve`, `POST /riwayat/warsh/revoke` | super_admin + password |
 | `GET /deletions`, `POST /deletions/:id/approve` (password), `POST /deletions/:id/reject` | super_admin |
 | `GET /audit?page` | super_admin |
 
-`kind`: `question category challenge article announcement card reciter translation`. Texts are `[Arabic, French, English]`.
+`kind`: `question category challenge article announcement card reciter translation`. Texts are `[Arabic, French, English]`. A `reciter` states its `riwaya` and cannot be published without `verified: { by, note }`. `GET /v1/content` lists Warsh reciters apart, in `warshReciters`, and gives the approved text fingerprint and the Warsh countries in `riwayat`.
 
 Other: `GET /health`, and public pages `/privacy`, `/terms`, `/sources`, `/account-deletion` (`?lang=ar|fr|en`).

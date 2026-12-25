@@ -1,7 +1,7 @@
 {
  "adhkar.json": "eb68d3ecca43cea0853d2a53b44abbf6caf52466ce9b06cf559cf3dccb7983c2",
  "hadith.json": "e1de05aa6e8593e7e05dbeedf0900bce4318d89d5a102dcb53f78cbea0db2488",
- "legal.json": "f60106d08248abb590b919040b720a7184f77fdb37e76589632b37beaac66e55",
+ "legal.json": "13d0610a82e33180bc44d9d24fc074fe3b7721ca88cd3e326cfc530cf43536d9",
  "quiz.json": "d6ffbaa7ce9c04efdbc939cefd5fe98acb4282bad22dcc92bf9c63b68fb76ece",
  "quran-en.json": "6dbd5f6eecedf3a1d2f507be8cc187e2581dc1f435e6ea51fc92f51547421563",
  "quran-fr.json": "28c638f5f413ae224bc53e1f2d6f3d36052877963748ee2320e30e122b427ab3",
@@ -9,5 +9,9 @@
  "quran-search.json": "01a1b42fed565025bd380846feb21f758a3ac1a57d32f50a9d898c7f110818fc",
  "quran.json": "b2e4549cc5c152fdd40fff9b770140b9cd5acc3e766b018e65b39d285952c0de",
  "ramadan.json": "710fcae198f4947dd3a9de5095ab36349da782aabfdc360fa27995cc0d23ee45",
- "tafsir.json": "4655eccb26acc6f66df7299daaf542ef2d49a57fd0747c988806fbac387d8f2e"
+ "riwayat.json": "a5ce560768e95840a1b7ef3b484ab87db2623403cba9fef1773ceb762c7b9221",
+ "tafsir.json": "4655eccb26acc6f66df7299daaf542ef2d49a57fd0747c988806fbac387d8f2e",
+ "warsh-meta.json": "b3e5abd715648808d1c6c80907b6f812b7b6bae02ffad62ba083f2c198b47c51",
+ "warsh-search.json": "6e8ad5c2186d128e34b46b2bdbcd741ae69f80083624c69f115df3e2cc9e2ecb",
+ "warsh.json": "909efd6beaae1a67b78f07d24a8f36c6a98c76723155a9d5c48553f1ab2a13d4"
 }

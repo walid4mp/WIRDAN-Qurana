@@ -3,6 +3,7 @@ import { useId } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 import { Lattice, Mosque } from './art';
+import type { Riwaya } from '../lib/riwaya';
 import { Ar, T } from './kit';
 
 export type Format = 'square' | 'story';
@@ -23,7 +24,7 @@ function Art({ kind, c, mh }: { kind: string; c: string; mh: number }) {
 }
 /** Text shrinks with length, so a verse is always shown whole and never cut or stretched. */
 export function fitSize(len: number, w: number, h: number, quran: boolean) { return Math.max(w * 0.03, Math.min(w * 0.098, Math.sqrt((w * h) / (Math.max(len, 1) * (quran ? 1.05 : 0.95))) * 0.98)); }
-export function CardArt({ design, format, width, ar, quran, label, sub }: { design: number; format: Format; width: number; ar: string; quran?: boolean; label?: string; sub?: string }) {
+export function CardArt({ design, format, width, ar, quran, label, sub }: { design: number; format: Format; width: number; ar: string; quran?: boolean | Riwaya; label?: string; sub?: string }) {
   const d = DESIGNS[design] ?? DESIGNS[0]; const h = width * FORMATS[format]; const mosque = d.art === 'mosque'; const u = width / 360; const mh = width * 0.3; const len = ar.replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u08f0-\u08f2]/g, '').length + (sub?.length ?? 0) * 0.35;
   const boxH = (h - (mosque ? mh * 1.25 : 0)) * 0.62; const fs = fitSize(len, width * 0.74, boxH, !!quran);
   return <LinearGradient colors={d.g as unknown as [string, string]} style={{ width, height: h, overflow: 'hidden' }}><Art kind={d.art} c={d.acc} mh={mh} /><View style={{ flex: 1, paddingHorizontal: width * 0.13, paddingTop: width * (mosque ? 0.17 : 0.1), paddingBottom: (mosque ? mh : 0) + width * 0.06, alignItems: 'center', justifyContent: 'center' }}><View style={{ flex: 1, justifyContent: 'center', width: '100%' }}><Ar quran={quran} center size={fs} allowFontScaling={false} style={{ color: d.ink, lineHeight: fs * (quran ? 2 : 1.8) }}>{ar}</Ar>{sub ? <T center allowFontScaling={false} c={d.ink} style={{ fontSize: Math.max(4, fs * 0.45), lineHeight: Math.max(4, fs * 0.45) * 1.6, marginTop: 6 * u, opacity: 0.9 }}>{sub}</T> : null}{label ? <T v="medium" center allowFontScaling={false} c={d.acc} style={{ fontSize: 13 * u, lineHeight: 21 * u, marginTop: 8 * u }}>{label}</T> : null}</View><T center allowFontScaling={false} c={d.ink} style={{ fontSize: 9.500 * u, lineHeight: 15 * u, opacity: 0.75 }}>WIRDAN | Qurana</T></View></LinearGradient>;

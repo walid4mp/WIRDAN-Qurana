@@ -14,5 +14,5 @@ export function useTheme(): Theme {
   const pref = useStore((s) => s.settings.theme); const sys = useColorScheme();
   return (pref === 'system' ? sys : pref) === 'dark' ? dark : light;
 }
-export const F = { quran: 'AmiriQuran', text: 'Amiri', textB: 'AmiriB', head: 'Head', headB: 'HeadB', body: 'Body', medium: 'BodyM', bold: 'BodyB' } as const;
+export const F = { quran: 'AmiriQuran', warsh: 'Warsh', text: 'Amiri', textB: 'AmiriB', head: 'Head', headB: 'HeadB', body: 'Body', medium: 'BodyM', bold: 'BodyB' } as const;
 export const S = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32 } as const;

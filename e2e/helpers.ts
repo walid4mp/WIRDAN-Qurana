@@ -1,7 +1,8 @@
 import { expect, test as base, type Page } from '@playwright/test';
 export const ADMIN = { email: 'root@example.com', password: 'root test password' };
 const NAME = { ar: 'الجزائر', fr: 'Alger', en: 'Algiers' }; export type Lang = keyof typeof NAME;
-export const state = (lang: Lang = 'en', settings: object = {}, rest: object = {}) => ({ state: { onboarded: true, settings: { lang, theme: 'light', location: { lat: 36.7538, lon: 3.0588, tz: 'Africa/Algiers', name: NAME[lang], country: 'DZ' }, method: 'Algeria', translation: lang === 'fr' ? 'fr' : 'en', h12: false, ...settings }, ...rest }, version: 1 });
+export const state = (lang: Lang = 'en', settings: object = {}, rest: object = {}) => ({ state: { onboarded: true, settings: { lang, theme: 'light', location: { lat: 36.7538, lon: 3.0588, tz: 'Africa/Algiers', name: NAME[lang], country: 'DZ' }, method: 'Algeria', translation: lang === 'fr' ? 'fr' : 'en', h12: false, riwayaAuto: false, ...settings }, ...rest }, version: 1 });
+/** Settings above fix the riwaya to Hafs; riwaya.spec.ts covers the choice by country. */
 export const seed = (page: Page, s = state()) => page.addInitScript((v) => { if (!localStorage.getItem('wirdan-data')) localStorage.setItem('wirdan-data', v); }, JSON.stringify(s));
 export const stored = async (page: Page) => JSON.parse((await page.evaluate(() => localStorage.getItem('wirdan-data')))!).state;
 let n = 0; const run = Date.now() % 1e6;

@@ -417,9 +417,9 @@
      "Quran text"
     ],
     "p": [
-     "نص المصحف برواية حفص عن عاصم بالرسم العثماني، من موسوعة القرآن الكريم QuranEnc عبر حزمة quran-json، وقورن آلياً بنص مشروع «تنزيل»: 6236 آية متطابقة الحروف. الخط: Amiri Quran.",
-     "Texte outhmani, lecture de Hafs, issu de QuranEnc (paquet quran-json) et comparé automatiquement au texte Tanzil : 6236 versets aux lettres identiques. Police : Amiri Quran.",
-     "Uthmani text, Hafs reading, from QuranEnc (quran-json package), automatically compared with the Tanzil text: 6236 verses with identical letters. Font: Amiri Quran."
+     "لكل رواية نص مستقل كامل، ولا يُشتق أحدهما من الآخر.\nحفص عن عاصم: بالرسم العثماني من موسوعة القرآن الكريم QuranEnc عبر حزمة quran-json، وقورن آلياً بنص مشروع «تنزيل»: 6236 آية متطابقة الحروف. الخط: Amiri Quran.\nورش عن نافع: نص مجمع الملك فهد لطباعة المصحف الشريف، الإصدار 2.1، بعدّ المدني الأخير: 6214 آية. طوبق آلياً حرفاً بحرف مع نسخة المجمع الموقّعة رقمياً. الخط: خط ورش العثماني من المجمع. لا يظهر هذا المصحف للعموم إلا بعد اعتماد مراجعة شرعية له.",
+     "Chaque lecture a son propre texte complet ; aucun n’est dérivé de l’autre.\nHafs ‘an ‘Asim : texte outhmani de QuranEnc (paquet quran-json), comparé automatiquement au texte Tanzil : 6236 versets aux lettres identiques. Police : Amiri Quran.\nWarsh ‘an Nafi‘ : texte du Complexe du Roi Fahd, version 2.1, dernier décompte de Médine : 6214 versets, comparé lettre à lettre à l’exemplaire signé numériquement par le Complexe. Police : Warsh outhmanie du Complexe. Ce mushaf n’est ouvert au public qu’après validation par un spécialiste.",
+     "Each riwaya has its own complete text; neither is derived from the other.\nHafs ‘an ‘Asim: Uthmani text from QuranEnc (quran-json package), automatically compared with the Tanzil text: 6236 verses with identical letters. Font: Amiri Quran.\nWarsh ‘an Nafi‘: text of the King Fahd Complex, version 2.1, later Madinan count: 6214 verses, compared letter by letter with the Complex’s digitally signed copy. Font: the Complex’s Uthmanic Warsh. This mushaf opens to the public only after a specialist’s approval."
     ]
    },
    {
@@ -477,9 +477,9 @@
      "Audio and weather"
     ],
     "p": [
-     "التلاوات من EveryAyah.com، وأذان التطبيق تسجيل حر (CC0) من Wikimedia Commons، وبقية تسجيلات الأذان من AlAdhan، وأصوات الأذكار من HisnMuslim.com، والطقس من Open-Meteo.com برخصة CC BY 4.0. نغمات التنبيه من إنتاج التطبيق.",
-     "Récitations EveryAyah.com, adhan intégré : enregistrement libre (CC0) de Wikimedia Commons, autres adhans AlAdhan, audio des adhkar HisnMuslim.com, météo Open-Meteo.com (CC BY 4.0). Les sonneries ont été créées pour l’application.",
-     "Recitations from EveryAyah.com, built-in adhan: a free recording (CC0) from Wikimedia Commons, other adhans from AlAdhan, adhkar audio from HisnMuslim.com, weather from Open-Meteo.com (CC BY 4.0). Alert tones were made for this app."
+     "التلاوات من EveryAyah.com، وتظهر رواية كل قارئ بجانب اسمه، وأذان التطبيق تسجيل حر (CC0) من Wikimedia Commons، وبقية تسجيلات الأذان من AlAdhan، وأصوات الأذكار من HisnMuslim.com، والطقس من Open-Meteo.com برخصة CC BY 4.0. نغمات التنبيه من إنتاج التطبيق.",
+     "Récitations EveryAyah.com (lecture indiquée à côté du nom), adhan intégré : enregistrement libre (CC0) de Wikimedia Commons, autres adhans AlAdhan, audio des adhkar HisnMuslim.com, météo Open-Meteo.com (CC BY 4.0). Les sonneries ont été créées pour l’application.",
+     "Recitations from EveryAyah.com (riwaya shown beside each name), built-in adhan: a free recording (CC0) from Wikimedia Commons, other adhans from AlAdhan, adhkar audio from HisnMuslim.com, weather from Open-Meteo.com (CC BY 4.0). Alert tones were made for this app."
     ]
    }
   ]

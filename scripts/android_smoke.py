@@ -1,5 +1,5 @@
 """Drives the release APK on an emulator: first launch in Arabic, right-to-left layout, main screens, alarms, offline use, restart."""
-import math, re, subprocess, sys, time, pathlib, xml.etree.ElementTree as ET
+import math, os, re, subprocess, sys, time, pathlib, xml.etree.ElementTree as ET
 apk, out = sys.argv[1], pathlib.Path(sys.argv[2]); out.mkdir(exist_ok=True); PKG = 'com.wirdan.qurana'; n = 0; fails = []
 def adb(*a, check=True): return subprocess.run(['adb', *a], capture_output=True, timeout=120, check=check).stdout
 def sh(c, check=False): return adb('shell', c, check=check).decode(errors='replace')
@@ -48,6 +48,9 @@ shot('home-ar'); go('more'); need('الختمة', 60, True); tabs = {t: find(t, 
 time.sleep(6); alarms = sh('dumpsys alarm'); count = len(re.findall(rf'Alarm\{{.*{re.escape(PKG)}', alarms)); print('alarm entries', count); check(PKG in alarms and count > 5, 'prayer alerts are registered with Android'); (out / 'alarms.txt').write_text('\n'.join(l for l in alarms.splitlines() if PKG in l)[:20000]); (out / 'channels.txt').write_text(sh(f'dumpsys notification | grep -A3 "{PKG}"')[:20000])
 # The prayer screen's countdown keeps uiautomator from reading it, so it is only photographed; its times are read on the timetable screen.
 for path, text, name in [('quran', 'الفاتحة', 'quran-ar'), ('reader/2?a=255', 'البقرة', 'reader-ar'), ('adhkar/morning', 'الصباح', 'adhkar-ar'), ('prayer', None, 'prayer-ar'), ('ramadan', 'رمضان', 'ramadan-ar'), ('gallery', 'المعرض', 'gallery-ar'), ('card?a=262', 'حفظ', 'card-ar'), ('quiz', 'المسابقات', 'quiz-ar'), ('challenges', 'التحديات', 'challenges-ar'), ('weather', 'الطقس', 'weather-ar'), ('alarms', 'المنبه', 'alarms-ar'), ('notifications', 'التنبيهات', 'notifications-ar'), ('timetable', 'العشاء', 'timetable-ar'), ('settings', 'الإعدادات', 'settings-ar'), ('more', 'المزيد', 'more-ar')]: go(path); text and need(text, 15); shot(name)
+# Branch builds open the Warsh mushaf in Algeria (review copy); builds of main stay on Hafs until the text is approved.
+if os.environ.get('RIWAYA'):
+    go('reader/1'); check(bool(need('الرواية الحالية: ' + os.environ['RIWAYA'], 20)), 'the mushaf names its riwaya'); shot('reader-fatihah-ar')
 # The compass needs the phone's sensors, so only a device can show it working.
 go('qibla')
 if find('تشغيل البوصلة', 6): tap('تشغيل البوصلة'); time.sleep(3)

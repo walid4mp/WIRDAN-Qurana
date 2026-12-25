@@ -15,7 +15,7 @@ COPY apps/api/package*.json ./
 RUN npm ci --omit=dev
 COPY apps/api/src src
 COPY apps/api/migrations migrations
-COPY apps/mobile/src/data/quiz.json apps/mobile/src/data/legal.json apps/mobile/src/data/checksums.json /app/apps/mobile/src/data/
+COPY apps/mobile/src/data/quiz.json apps/mobile/src/data/legal.json apps/mobile/src/data/checksums.json apps/mobile/src/data/riwayat.json /app/apps/mobile/src/data/
 COPY --from=admin /w/apps/admin/dist /app/apps/admin/dist
 USER node
 EXPOSE 8080
